@@ -1,13 +1,12 @@
 import { PARSER_VERSION } from './config';
+import { classifyStatus } from './status';
 import type { Item, Order, ParsedOrder } from './types';
 
-const LEFT_OUT = /cancel|refund|return/i;
-const COMPLETED = /deliver|complete/i;
 const SETTLED = /deliver|complete|cancel|refund|return|closed/i;
 
-export const isLeftOut = (status: string) => LEFT_OUT.test(status);
-/** Only items Daraz marks delivered or completed count towards spend. */
-export const isCounted = (status: string) => COMPLETED.test(status) && !LEFT_OUT.test(status);
+/** Counts towards spend: paid for and kept (see lib/status.ts for every case). */
+export const isCounted = (status: string) => classifyStatus(status).counted;
+export const isLeftOut = (status: string) => !isCounted(status);
 export const isSettled = (status: string) => SETTLED.test(status);
 
 /**
@@ -79,7 +78,9 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
     const voucherShare = last ? voucherLeft : Math.round((voucher * lineTotal(it)) / keptSum);
     deliveryLeft -= deliveryShare;
     voucherLeft -= voucherShare;
-    return { ...base, deliveryShare, voucherShare, paid: lineTotal(it) + deliveryShare - voucherShare };
+    // A partial refund keeps the item but takes the refunded money off.
+    const refund = Math.min(it.refund ?? 0, lineTotal(it) + deliveryShare - voucherShare);
+    return { ...base, deliveryShare, voucherShare, refund: refund || undefined, paid: lineTotal(it) + deliveryShare - voucherShare - refund };
   });
 
   return { order, items };
@@ -99,10 +100,4 @@ export function needsRead(
 }
 
 /** Why an item isn't in the report, in a word or two. */
-export function leftOutReason(status: string): string {
-  if (/cancel/i.test(status)) return 'Cancelled';
-  if (/refund/i.test(status)) return 'Refunded';
-  if (/return/i.test(status)) return 'Returned';
-  if (!status) return 'No completed status';
-  return 'Not delivered yet';
-}
+export const leftOutReason = (status: string) => classifyStatus(status).reason;

@@ -193,7 +193,7 @@ function Reading({ v }: { v: ScanView }) {
                   <div key={it.id} className={counted ? 'item-line' : 'item-line left-out'}>
                     <span>
                       {it.name}
-                      {!counted && <span className="badge">{leftOutReason(it.status)} · won't be added</span>}
+                      {!counted && <span className="badge">{leftOutReason(it.status)} · not in total</span>}
                     </span>
                     <span className="nowrap">{rs(it.unitPrice * it.qty)}</span>
                   </div>
@@ -208,7 +208,7 @@ function Reading({ v }: { v: ScanView }) {
                 </>
               ) : (
                 <div className="not-counted">
-                  Won't be added to your report: {leftOutReason(cur.items[0]?.status || '').toLowerCase()}. Only completed purchases are added.
+                  Not in your total: {leftOutReason(cur.items[0]?.status || '').toLowerCase()}. You'll still see it in the report; only completed purchases count towards the total.
                 </div>
               )}
             </>
@@ -367,7 +367,7 @@ function LeftOut({ all }: { all: Item[] }) {
   const summary = [...byReason].map(([r, xs]) => `${xs.length} ${r.toLowerCase()}`).join(', ');
   return (
     <details className="diag left-out-list">
-      <summary>Not added to your report: {summary}</summary>
+      <summary>Not in your total: {summary}</summary>
       <ul>
         {left.map((x) => (
           <li key={x.id}><span>{x.name}</span><span className="badge">{leftOutReason(x.status)}</span></li>

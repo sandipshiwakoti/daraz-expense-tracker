@@ -4,12 +4,14 @@ import { scanRunning, send, useOrdersTab, useReport } from '@/components/useRepo
 import { exportCsv, exportPdf, exportXlsx } from '@/lib/export';
 import { isoDate, MONTHS, plural, shortDate, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
-import { applyFilter, deliveryOf, inPeriod, last12Months, orderCount, paidOf, PERIODS, periodLabel, priceOf, voucherOf, type Period, type Range } from '@/lib/report';
+import { isCounted, leftOutReason } from '@/lib/spend';
+import type { Item } from '@/lib/types';
+import { applyFilter, byDarazOrder, deliveryOf, inPeriod, last12Months, orderCount, paidOf, PERIODS, periodLabel, priceOf, voucherOf, type Period, type Range } from '@/lib/report';
 
 type Sort = 'new' | 'high';
 
 export function App() {
-  const { loading, items, scan, lastScanAt, region } = useReport();
+  const { loading, items, leftOut, scan, lastScanAt, region } = useReport();
   const [period, setPeriod] = useState<Period>('all');
   const [custom, setCustom] = useState<Range>({ from: '', to: '' });
   const [sort, setSort] = useState<Sort>('new');
@@ -18,10 +20,21 @@ export function App() {
   const ordersTab = useOrdersTab();
 
   const shown = useMemo(() => inPeriod(items, period, new Date(), custom), [items, period, custom]);
+  // Excluded items (cancelled, refunded, on the way…) are in the report but
+  // not the total. Shown in their place in Daraz's order when switched on.
+  const [showExcluded, setShowExcluded] = useState(false);
+  const leftShown = useMemo(() => inPeriod(leftOut, period, new Date(), custom), [leftOut, period, custom]);
   const rows = useMemo(() => {
-    const r = applyFilter(items, { period, custom, query });
-    return sort === 'high' ? r.slice().sort((a, b) => b.paid - a.paid) : r;
-  }, [items, period, custom, query, sort]);
+    const pool = showExcluded ? [...items, ...leftOut].sort(byDarazOrder) : items;
+    const r = applyFilter(pool, { period, custom, query });
+    const cost = (x: Item) => (isCounted(x.status) ? x.paid : x.unitPrice * x.qty);
+    return sort === 'high' ? r.slice().sort((a, b) => cost(b) - cost(a)) : r;
+  }, [items, leftOut, showExcluded, period, custom, query, sort]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const showLeft = () => {
+    setShowExcluded(true);
+    listRef.current?.closest('.products')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const months = useMemo(() => last12Months(items), [items]);
 
   if (loading) return <main className="panel" aria-busy="true" />;
@@ -100,6 +113,11 @@ export function App() {
           <div><div className="label">Delivery</div><div className="val">+ {rs(deliveryOf(shown))}</div></div>
           <div className="green"><div className="label">Vouchers</div><div className="val">− {rs(voucherOf(shown))}</div></div>
         </div>
+        {leftShown.length > 0 && (
+          <button className="nc-link" onClick={showLeft}>
+            {plural(leftShown.length, 'item')} not in this total <span aria-hidden="true">·</span> <span className="u">{showExcluded ? 'Shown below' : 'Show'}</span>
+          </button>
+        )}
         <div className="month-bars" role="img" aria-label={'Last 12 months: ' + months.map((m) => `${m.name} ${rs(m.total)}`).join(', ')}>
           {months.map((m) => {
             const lit = shownMonths.has(m.start.slice(0, 7));
@@ -122,13 +140,45 @@ export function App() {
           ))}
         </div>
       </div>
-      <label className="search">
-        <span className="visually-hidden">Search products</span>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" />
-      </label>
+      <div className="search-row">
+        <label className="search">
+          <span className="visually-hidden">Search products</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" />
+        </label>
+        {leftShown.length > 0 && (
+          <label className="excl-switch" title="Cancelled, refunded, unpaid or still on the way: in the report, not in the total">
+            <span>Excluded <span className="muted">({leftShown.length})</span></span>
+            <input type="checkbox" role="switch" aria-label={`Show ${leftShown.length} excluded items`} checked={showExcluded} onChange={(e) => setShowExcluded(e.target.checked)} />
+            <span className="track" aria-hidden="true"><span className="knob" /></span>
+          </label>
+        )}
+      </div>
 
-      <div className="list" tabIndex={0} aria-label="Product list">
+      <div className="list" tabIndex={0} aria-label="Product list" ref={listRef}>
         {rows.map((x) => {
+          if (!isCounted(x.status)) {
+          const isOpen = open === x.id;
+          const reason = leftOutReason(x.status);
+          return (
+            <div key={x.id} className="row left">
+              <button aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.id)}>
+                {x.imageUrl ? <img src={x.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="thumb-empty" aria-hidden="true" />}
+                <span className="grow">
+                  <span className="name" title={x.name}>{x.name}</span>
+                  <span className="muted xs">{shortDate(x.placedAt)} · <span className="nc-reason">{reason}</span></span>
+                </span>
+                <span className="muted nowrap">{rs(x.unitPrice * x.qty)}</span>
+              </button>
+              {isOpen && (
+                <div className="detail">
+                  <div>{WHY[reason] ?? 'Not in your total.'}</div>
+                  {x.variant && <div className="muted">{x.variant}</div>}
+                  <div className="order-line muted">Order {x.orderNo}</div>
+                </div>
+              )}
+            </div>
+          );
+          }
           const isOpen = open === x.id;
           const others = shown.filter((y) => y.orderNo === x.orderNo).length - 1;
           return (
@@ -147,6 +197,7 @@ export function App() {
                   <div className="between"><span>Item price{x.qty > 1 ? ` (${x.qty} × ${rs(x.unitPrice)})` : ''}</span><span>{rs(x.unitPrice * x.qty)}</span></div>
                   <div className="between"><span>{others ? 'Share of delivery' : 'Delivery'}</span><span>+ {rs(x.deliveryShare)}</span></div>
                   <div className="between green"><span>{others ? 'Share of voucher' : 'Voucher'}</span><span>− {rs(x.voucherShare)}</span></div>
+                  {x.refund ? <div className="between green"><span>Partial refund</span><span>− {rs(x.refund)}</span></div> : null}
                   <div className="order-line muted">
                     Order {x.orderNo}{others ? `, with ${plural(others, 'other item')}` : ''}
                   </div>
@@ -165,6 +216,19 @@ export function App() {
     </main>
   );
 }
+
+/** Why a product isn't in the total, in a sentence. */
+const WHY: Record<string, string> = {
+  Refunded: 'Refunded, so it isn\'t money you spent.',
+  Returned: 'You sent this back.',
+  'Refund in progress': 'A return or refund is in progress. It\'s checked again on your next scan.',
+  Cancelled: 'This order was cancelled.',
+  'Cancellation pending': 'A cancellation is in progress. It\'s checked again on your next scan.',
+  'Delivery failed': 'This never reached you.',
+  Unpaid: 'Not paid for yet.',
+  'Not delivered yet': 'Still on the way. It\'s added once delivered and you scan again.',
+  'No status found': 'No status was found on this order\'s page, so it\'s left out to be safe.'
+};
 
 /** Deletes every scanned order from this browser, after an in-panel confirmation. */
 function ClearReport() {

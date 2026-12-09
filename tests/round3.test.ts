@@ -14,7 +14,7 @@ describe('product title', () => {
       <div><span>Subtotal</span><span>Rs. 990</span></div><div><span>Total</span><span>Rs. 990</span></div></body>`, 'text/html');
     const p = parseOrderDetail(doc, '1')!;
     expect(p.items[0].name).toBe('USB-C fast charger 33W');
-    expect(p.items[0].status).toBe('completed');
+    expect(p.items[0].status).toBe('delivered');
   });
 });
 

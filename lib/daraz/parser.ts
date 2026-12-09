@@ -12,6 +12,7 @@
 import { MONTHS } from '../format';
 import { hasAmount, parseAmount, type Paisa } from '../money';
 import { LOGIN_URL_RE } from '../regions';
+import { classifyStatus, type StatusKey } from '../status';
 import type { ParsedItem, ParsedOrder } from '../types';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG']);
@@ -281,43 +282,33 @@ function amountsFor(lines: string[], label: RegExp, exclude?: RegExp): Paisa[] {
   return out;
 }
 
-const STATUS_RE = /\b(delivered|completed|cancell?ed|cancellation|refunded|refund (?:successful|completed|processing|requested|in progress)|returned|return (?:successful|completed|requested|in progress)|shipped|processing|packed|pending|to (?:ship|receive|pay)|ready for pickup)\b/i;
-const LEFT_OUT_RE = /cancel|refund|return/i;
-
-/**
- * Daraz's wording for an item that was cancelled or refunded, beyond plain
- * badges: "Your refund has been approved", "Refund successful", "Cancelled
- * by seller", "Return approved"… Policy text like "7 days free return" or
- * "refund policy" does not match.
- */
-const LEFT_OUT_MSG_RE = /refund\s+(?:has\s+been|was|is)\s+(?:approved|processed|completed|successful|issued|initiated|credited)|refund\s+(?:approved|successful|completed|processed|issued|requested|in progress|processing|pending|initiated)|\brefunded\b|\bcancell?ed\b|cancellation\s+(?:successful|approved|completed|requested)|\breturned\b|return\s+(?:approved|successful|completed|requested|in progress)/i;
-
-/** "refunded" / "cancelled" / "returned" from a message, or ''. */
-function leftOutIn(text: string): string {
-  const m = LEFT_OUT_MSG_RE.exec(text);
-  if (!m) return '';
-  return /cancel/i.test(m[0]) ? 'cancelled' : /refund/i.test(m[0]) ? 'refunded' : 'returned';
-}
-
-/**
- * An element's status badge. Text inside buttons and links is ignored, since
- * delivered items often carry "Return" or "Refund" action buttons. Any
- * cancelled, refunded or returned badge wins over "Delivered".
- */
-export function statusOf(el: Element): string {
-  const found: string[] = [];
+/** Text of an element that a person reads as status: buttons and links left out. */
+function statusText(el: Element): string {
+  const parts: string[] = [];
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n.parentElement?.closest('button, a, [role="button"], select, option, script, style')) continue;
-    const t = n.textContent || '';
-    const left = leftOutIn(t);
-    if (left) found.push(left);
-    const m = STATUS_RE.exec(t);
-    if (m) found.push(m[1].toLowerCase());
+    const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) parts.push(t);
   }
-  return found.find((x) => LEFT_OUT_RE.test(x)) || found[0] || '';
+  // Separate text nodes so a phrase is never stitched across two of them.
+  return parts.join(' | ');
 }
 
+/**
+ * An item's status, from everything its row says (see lib/status.ts for the
+ * rules). Delivered items often carry "Return" or "Refund" action buttons,
+ * which are ignored.
+ */
+export function statusOf(el: Element): StatusKey {
+  return classifyStatus(statusText(el)).key;
+}
+
+/** An amount next to "refund" in some text ("Partial refund of Rs. 200"), or 0. */
+function refundAmountIn(text: string): Paisa {
+  const m = /refund(?:ed)?[^|]{0,40}?((?:-|−)?\s*(?:Rs\.?|NPR|PKR|LKR|BDT|Tk\.?|৳|रु\.?)\s*\d[\d,]*(?:\.\d{1,2})?)/i.exec(text);
+  return m ? Math.abs(parseAmount(m[1]) ?? 0) : 0;
+}
 
 /** A usable image URL from lazy-loaded or plain <img>. */
 function srcOf(img: Element): string {
@@ -404,6 +395,7 @@ function parseLinkedItems(doc: Document): ParsedItem[] {
       qty: qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 1,
       unitPrice: priceIn(row) ?? 0,
       status: statusOf(row),
+      refund: refundOf(row),
       imageUrl: imageOf(row),
       _row: row
     } as ParsedItem);
@@ -471,6 +463,7 @@ function parseImageItems(doc: Document): ParsedItem[] {
       qty: qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 1,
       unitPrice: priceIn(row) ?? 0,
       status: statusOf(row),
+      refund: refundOf(row),
       imageUrl: srcOf(img),
       _row: row
     } as ParsedItem);
@@ -521,6 +514,15 @@ type RowItem = ParsedItem & { _row?: Element };
  * product, a refund card) apply to the nearest product above them, or to the
  * only product in a one-item order.
  */
+/** What a partially refunded row got back, if it says. */
+function refundOf(row: Element): Paisa | undefined {
+  const t = statusText(row);
+  if (classifyStatus(t).key !== 'partially refunded') return undefined;
+  return refundAmountIn(t) || undefined;
+}
+
+const MESSAGE_KEYS = new Set<StatusKey>(['refunded', 'returned', 'refund pending', 'cancelled', 'cancellation pending', 'delivery failed', 'partially refunded']);
+
 function applyLeftOutMessages(doc: Document, items: RowItem[]) {
   const rows = items.filter((it) => it._row);
   if (!rows.length) return;
@@ -533,12 +535,17 @@ function applyLeftOutMessages(doc: Document, items: RowItem[]) {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const parent = n.parentElement;
     if (!parent || parent.closest('button, a, [role="button"], script, style')) continue;
-    const left = leftOutIn(n.textContent || '');
-    if (!left || rows.some((it) => it._row!.contains(n))) continue;
+    const text = n.textContent || '';
+    const msg = classifyStatus(text);
+    // Only messages that take money back or stop an order: a refund, return,
+    // cancellation or failed delivery, finished or in progress.
+    if (!MESSAGE_KEYS.has(msg.key) || rows.some((it) => it._row!.contains(n))) continue;
     if (inRecommendations(parent)) continue;
     const above = rows.filter((it) => it._row!.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
     const target = above.length ? above[above.length - 1] : rows.length === 1 ? rows[0] : null;
-    if (target && !LEFT_OUT_RE.test(target.status)) target.status = left;
+    if (!target || !classifyStatus(target.status).counted) continue;
+    target.status = msg.key;
+    if (msg.key === 'partially refunded') target.refund = refundAmountIn(text) || target.refund;
   }
 }
 

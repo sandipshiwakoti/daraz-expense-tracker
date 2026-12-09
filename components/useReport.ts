@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
-import { keptItems } from '@/lib/report';
+import { byDarazOrder, keptItems } from '@/lib/report';
+import { isCounted } from '@/lib/spend';
 import type { Item, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
@@ -9,6 +10,8 @@ import { DEFAULT_REGION, isOrdersList, regionById, type Region } from '@/lib/reg
 export interface ReportState {
   loading: boolean;
   items: Item[];
+  /** Items seen but not counted (cancelled, refund in progress, on the way…), in Daraz's order. */
+  leftOut: Item[];
   scan: ScanState | null;
   lastScanAt: number | null;
   /** The Daraz country this report was scanned from; null before any scan. */
@@ -27,9 +30,9 @@ export function useReport(): ReportState {
     // Reports from before regions existed are Nepal's.
     const region = items.length ? regionById(items[0].region) ?? DEFAULT_REGION : null;
     setMoneyRegion(region ?? DEFAULT_REGION);
-    return { items: keptItems(items), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null, region };
+    return { items: keptItems(items), leftOut: items.filter((x) => !isCounted(x.status)).sort(byDarazOrder), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null, region };
   }, []);
-  return data ? { loading: false, ...data } : { loading: true, items: [], scan: null, lastScanAt: null, region: null };
+  return data ? { loading: false, ...data } : { loading: true, items: [], leftOut: [], scan: null, lastScanAt: null, region: null };
 }
 
 export const send = (msg: { type: 'scan:start' }) => chrome.runtime.sendMessage(msg);

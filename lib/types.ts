@@ -39,6 +39,8 @@ export interface Item {
   paid: Paisa;
   status: string;
   imageUrl: string;
+  /** Money returned on a partial refund; already taken off `paid`. */
+  refund?: Paisa;
   /** Copied from its order, for sorting like Daraz's list. */
   listPos?: number;
   /** Daraz country (regions.ts id), for its currency. */
@@ -58,6 +60,8 @@ export interface ScanState {
 /** What the parser pulls out of one order detail page. */
 export interface ParsedItem {
   name: string;
+  /** Money returned on a partial refund (the item is kept). */
+  refund?: Paisa;
   variant: string;
   qty: number;
   unitPrice: Paisa;
