@@ -26,6 +26,8 @@ export interface StatusInfo {
   counted: boolean;
   /** Why it isn't counted, in a few words, for badges and lists. */
   reason: string;
+  /** The same, as a sentence for someone asking "why isn't this in my total?" */
+  why: string;
 }
 
 /**
@@ -83,12 +85,28 @@ const REASONS: Record<StatusKey, string> = {
   '': 'No status found'
 };
 
+const WHY: Record<StatusKey, string> = {
+  delivered: '',
+  'partially refunded': '',
+  refunded: "Refunded, so it isn't money you spent.",
+  returned: 'You sent this back.',
+  'refund pending': "A return or refund is in progress. It's checked again on your next scan.",
+  cancelled: 'This order was cancelled.',
+  'cancellation pending': "A cancellation is in progress. It's checked again on your next scan.",
+  'delivery failed': 'This never reached you.',
+  unpaid: 'Not paid for yet.',
+  'in progress': "Still on the way. It's added once delivered and you scan again.",
+  '': "No status was found on this order's page, so it's left out to be safe."
+};
+
+const info = (key: StatusKey): StatusInfo => ({ key, counted: key === 'delivered' || key === 'partially refunded', reason: REASONS[key], why: WHY[key] });
+
 export function classifyStatus(text: string): StatusInfo {
   const cleaned = (text || '').replace(NEUTRAL, ' ');
   for (const [key, re] of RULES) {
-    if (re.test(cleaned)) return { key, counted: key === 'delivered' || key === 'partially refunded', reason: REASONS[key] };
+    if (re.test(cleaned)) return info(key);
   }
-  return { key: '', counted: false, reason: REASONS[''] };
+  return info('');
 }
 
 /** Left out for good (vs. may still change on the next scan). */

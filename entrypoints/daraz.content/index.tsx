@@ -1,4 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
+import { fontFaceCss } from '@/lib/assets';
 import { SCAN_HASH } from '@/lib/config';
 import { setMoneyRegion } from '@/lib/money';
 import { ORDER_PAGE_MATCHES, regionOfUrl } from '@/lib/regions';
@@ -74,13 +75,9 @@ export default defineContentScript({
 /** Fonts declared inside a shadow root don't load, so they go on the page. */
 function injectFonts() {
   if (document.getElementById('det-fonts')) return;
-  const url = (f: string) => chrome.runtime.getURL(`/fonts/${f}` as never);
   const style = document.createElement('style');
   style.id = 'det-fonts';
-  style.textContent = `
-@font-face{font-family:'DET Figtree';src:url('${url('Figtree.woff2')}') format('woff2');font-weight:300 900;font-display:swap}
-@font-face{font-family:'DET Unbounded';src:url('${url('Unbounded.woff2')}') format('woff2');font-weight:200 900;font-display:swap}
-@font-face{font-family:'DET Bricolage';src:url('${url('Bricolage-Grotesque.woff2')}') format('woff2');font-weight:200 800;font-display:swap}`;
+  style.textContent = fontFaceCss();
   document.head.appendChild(style);
 }
 

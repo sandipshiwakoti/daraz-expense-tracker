@@ -77,19 +77,6 @@ export function orderIdsIn(data: unknown): string[] {
   return trade.length ? trade : plain;
 }
 
-/**
- * Order numbers from the most recent order-list response only: the page
- * currently on screen. Earlier responses may be other pages the user opened
- * before the scan started.
- */
-export function latestListIds(): string[] {
-  for (let i = payloads.length - 1; i >= 0; i--) {
-    const ids = orderIdsIn(payloads[i].data);
-    if (ids.length >= 2 || (ids.length && /order.*list|list.*order|orders?\b/i.test(payloads[i].url))) return ids;
-  }
-  return [];
-}
-
 /** A point in time to collect responses after (see idsSince). */
 export const netMark = () => seqCounter;
 
@@ -104,15 +91,6 @@ export function idsSince(mark: number, frameOnly = true): string[] {
     if (p.seq <= mark || (frameOnly && !p.frame)) continue;
     for (const id of orderIdsIn(p.data)) if (!out.includes(id)) out.push(id);
   }
-  return out;
-}
-
-/** How many order-list responses have arrived so far (changes when a page loads). */
-export const listResponseCount = () => payloads.filter((p) => orderIdsIn(p.data).length).length;
-
-export function netOrderIds(): string[] {
-  const out: string[] = [];
-  for (const p of payloads) for (const id of orderIdsIn(p.data)) if (!out.includes(id)) out.push(id);
   return out;
 }
 

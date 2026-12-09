@@ -1,0 +1,59 @@
+/*
+ * Design tokens: the only place colours, fonts and shadows are defined.
+ * Shared by the extension pages (:root) and the scan modal on Daraz's page
+ * (:host of its shadow root). Values come from the design canvas.
+ */
+:root,
+:host {
+  /* Surfaces */
+  --ground: #E9EAE4;
+  --paper: #F7F7F4;
+  --paper-2: #F1F2EC;
+  --white: #FFFFFF;
+  --chip: #E4E5DE;
+  --stack: #EEEFEA;
+
+  /* Text */
+  --ink: #16171C;
+  --text-2: #45484F;
+  --muted: #5A5D68;
+
+  /* Lines */
+  --border: #D9DBD3;
+  --line: #E2E3DC;
+  --tile-border: #C9CBC2;
+  --control-border: #8C8F97;
+  --dots: #CFD1C8;
+
+  /* Brand and states */
+  --orange: #FF5B14;
+  --orange-soft: #FFB48F;
+  --orange-text: #B23A0C;
+  --green: #1C7A4F;
+  --focus: #2E62D9;
+  --bar-off: #D9DBD3;
+  --danger: #B42318;
+  --danger-bg: #FDECEA;
+  --danger-text: #A3261B;
+  --danger-strong: #7A1D14;
+  --success-bg: #E7F4EC;
+  --success-text: #14653F;
+  --notice-bg: #FFF4E5;
+  --notice-border: #F5D6A8;
+
+  /* Shadows and overlays */
+  --overlay: rgba(10, 11, 15, 0.45);
+  --shadow-sm: 0 1px 3px rgba(22, 23, 28, 0.12);
+  --shadow-md: 0 12px 32px rgba(22, 23, 28, 0.16);
+  --shadow-lg: 0 18px 44px rgba(22, 23, 28, 0.16);
+  --shadow-toast: 0 18px 44px rgba(22, 23, 28, 0.25);
+  --shadow-dialog: 0 40px 100px rgba(0, 0, 0, 0.35);
+  --glow-beam: 0 0 22px 8px rgba(255, 91, 20, 0.35);
+  --glow-head: 0 0 14px 3px rgba(255, 91, 20, 0.55);
+
+  /* Type */
+  --font-text: 'DET Figtree', system-ui, sans-serif;
+  --font-num: 'DET Unbounded', system-ui, sans-serif;
+  --font-logo: 'DET Bricolage', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

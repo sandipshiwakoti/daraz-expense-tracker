@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Brand } from '@/components/icons';
+import { Brand } from '@/components/Icon';
 import { useReport } from '@/components/useReport';
 import { shortDate, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';

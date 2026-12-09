@@ -30,3 +30,42 @@ export const RECENT_DAYS = 0;
  */
 export const SOURCE_CODE_URL: string =
     "https://github.com/sandipshiwakoti/daraz-expense-tracker";
+
+/** Every wait and time limit, in milliseconds. */
+export const TIMING = {
+    /** A page in the hidden frame must finish loading within this. */
+    pageLoadTimeout: 30_000,
+    /** …and show its data within this once loaded. */
+    pageReadyTimeout: 20_000,
+    /** An order page fetched without products gets this long to render them. */
+    renderedDetailTimeout: 12_000,
+    /** Clicking Next must bring new orders within this. */
+    nextPageTimeout: 20_000,
+    /** Lists that load more on scroll get this long. */
+    scrollLoadTimeout: 8_000,
+    /** A list page is read once no new orders arrive for this long. */
+    listQuietMs: 1_500,
+    /** An empty list is believed after this long without orders. */
+    emptyListQuietMs: 3_000,
+    /** Ask Daraz whether you're signed out after the frame is unreadable this long. */
+    signInCheckAfter: 3_000,
+    /** How often a waiting page is checked again. */
+    pollMs: 500,
+    /** How often Daraz's "check it's you" is checked for completion, and for how long. */
+    checkPollMs: 1_000,
+    checkTimeout: 15 * 60_000,
+    /** Pause after moving to the next list page. */
+    betweenListPages: 800,
+    /** Wait before retrying a page that didn't load. */
+    retryAfter: 3_000,
+    /** How long an order stays on the card "being scanned" before it prints. */
+    scanShowMs: 1_200,
+    /** A start code in the page address is valid this long. */
+    scanTokenTtl: 60_000,
+    /** A scan that hasn't finished within this is treated as abandoned. */
+    scanRunningWindow: 30 * 60_000,
+    /** "Report saved" toast. */
+    toastMs: 6_000,
+    /** Tips while you wait change this often. */
+    tipRotateMs: 8_000,
+} as const;

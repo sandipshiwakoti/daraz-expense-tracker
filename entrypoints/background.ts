@@ -1,4 +1,4 @@
-import { SCAN_HASH } from '@/lib/config';
+import { SCAN_HASH, TIMING } from '@/lib/config';
 import { clearAll, clearStage, commitStage, db, deleteReport, getScanState, latestReport, reportItems, reportOrders, stageOrder } from '@/lib/db';
 import type { KnownOrders, ReportData, SavedOrder, ScanBase, ToBackground } from '@/lib/messages';
 import { isOrdersList } from '@/lib/regions';
@@ -21,7 +21,7 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       // Single use, and only for a minute.
       const { scanToken } = (await chrome.storage.session.get('scanToken')) as { scanToken?: { token: string; at: number; mode: ScanMode } };
       await chrome.storage.session.remove('scanToken');
-      const ok = !!scanToken && scanToken.token === msg.token && Date.now() - scanToken.at < 60_000;
+      const ok = !!scanToken && scanToken.token === msg.token && Date.now() - scanToken.at < TIMING.scanTokenTtl;
       return { ok, mode: ok ? scanToken!.mode : null };
     }
 

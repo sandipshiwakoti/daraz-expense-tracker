@@ -1,4 +1,4 @@
-import { Brand } from '@/components/icons';
+import { Brand } from '@/components/Icon';
 import { SOURCE_CODE_URL } from '@/lib/config';
 import { REGIONS } from '@/lib/regions';
 

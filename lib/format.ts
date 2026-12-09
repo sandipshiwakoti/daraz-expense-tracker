@@ -20,6 +20,9 @@ export function whenText(ts: number, now = new Date()): string {
   return `${prefix} at ${timeText(ts)}`;
 }
 
+/** A timestamp as '5 Dec 2026'. */
+export const dateOf = (ts: number) => shortDate(isoDate(new Date(ts)));
+
 export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const isoDate = (d: Date) =>

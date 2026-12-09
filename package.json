@@ -10,7 +10,8 @@
     "zip": "wxt zip",
     "compile": "tsc --noEmit",
     "test": "vitest run",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare && node scripts/copy-flags.mjs",
+    "flags": "node scripts/copy-flags.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -24,6 +25,7 @@
     "@types/react-dom": "^19.3.0",
     "@wxt-dev/module-react": "^1.2.2",
     "fake-indexeddb": "^6.2.9",
+    "flag-icons": "^7.2.3",
     "jsdom": "^29.1.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

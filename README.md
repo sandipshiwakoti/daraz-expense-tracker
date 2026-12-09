@@ -19,18 +19,26 @@ npm run compile  # type-check
 
 ## Layout
 
-| Path                         | What                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| `entrypoints/popup/`         | Toolbar popup: first run, and the summary after a scan                         |
-| `entrypoints/daraz.content/` | Scan modal on My Orders (`my.daraz.*`), in a shadow root                       |
-| `entrypoints/sidepanel/`     | Full report: periods, summary, month chart, products, CSV                      |
-| `entrypoints/background.ts`  | Owns IndexedDB, saves the queue after every order, opens the side panel        |
-| `lib/regions.ts`             | Supported countries: addresses, currency, number grouping. Add a country here  |
-| `lib/daraz/parser.ts`        | **Everything that knows how Daraz pages look**                                 |
-| `lib/daraz/scanner.ts`       | Scan engine: list → queue → detail pages, 2–3 s apart, resume, checks          |
-| `lib/spend.ts`               | Spend rules: leave out cancelled/refunded, split delivery and voucher by price |
-| `lib/report.ts`              | Periods (month, 3 months, year, custom), month bars, CSV                       |
-| `lib/db.ts`                  | Dexie schema: `orders`, `items`, `scanState`; money as integer paisa           |
+| Path | What |
+|---|---|
+| `entrypoints/popup/` | Toolbar popup: first run, and the summary with Update / Full rescan |
+| `entrypoints/daraz.content/` | Scan modal on My Orders, in a shadow root: `ScanModal` (frame), `Reading`, `Timeline`, `WhileYouWait`, `Receipt`, `Done`, `Needs`, `ReadOnlyNote`, `Diagnostic` |
+| `entrypoints/daraz-net.content.ts` | Runs in Daraz's page to read the order data it receives |
+| `entrypoints/sidepanel/` | Full report: `App` (header, state), `Summary`, `Products`, `History` (all my reports), `Footer` |
+| `entrypoints/background.ts` | Owns IndexedDB, stages a scan, commits it as a new or updated report, opens the side panel |
+| `entrypoints/print/`, `entrypoints/privacy/` | PDF report page; "How it works & privacy" page |
+| `components/` | Shared UI: `Icon` / `Flag` / `Brand`, `Menu`, `ConfirmBox`, and `useReport` / `useScanActions` hooks |
+| `assets/tokens.css` | **Every colour, shadow and font**, shared by all pages and the scan modal |
+| `public/icons/`, `public/flags/` | Graphics as SVG files (flags copied from [flag-icons](https://flagicons.lipis.dev), MIT, by `npm run flags`) |
+| `lib/config.ts` | Settings: parser version, page limit, Update window, and every wait/time limit (`TIMING`) |
+| `lib/regions.ts` | Supported countries: addresses, currency, number grouping. Add a country here |
+| `lib/daraz/guard.ts` | **The only door to the network**: allowed pages, page log, safe clicks |
+| `lib/daraz/parser.ts` | **Everything that knows how Daraz pages look** |
+| `lib/daraz/scanner.ts` | Scan engine: list → queue → detail pages, Update vs full, stop, checks |
+| `lib/status.ts` | Every Daraz status wording → counted or not, and why |
+| `lib/spend.ts` | Spend rules: split delivery and voucher by price; what an Update re-reads |
+| `lib/report.ts` | Periods, month bars, ordering like Daraz's list, CSV |
+| `lib/db.ts` | Dexie schema: reports with history, their orders and items; money as integer paisa |
 
 ## How a scan reads Daraz
 

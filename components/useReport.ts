@@ -1,3 +1,4 @@
+import { TIMING } from '@/lib/config';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { byDarazOrder, keptItems } from '@/lib/report';
@@ -5,7 +6,7 @@ import { isCounted } from '@/lib/spend';
 import type { Item, Report, ScanMode, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
-import { DEFAULT_REGION, isOrdersList, regionById, type Region } from '@/lib/regions';
+import { DEFAULT_REGION, isOrdersList, regionById, regionOfUrl, type Region } from '@/lib/regions';
 
 /** Opens "How it works & privacy" in a new tab. */
 export const openPrivacy = () => chrome.tabs.create({ url: chrome.runtime.getURL('/privacy.html' as never) });
@@ -62,7 +63,7 @@ export const deleteAllReports = () => chrome.runtime.sendMessage({ type: 'report
 
 /** A scan started recently and hasn't finished (stopped scans are deleted). */
 export const scanRunning = (scan: ScanState | null) =>
-  !!scan && !scan.finishedAt && Date.now() - scan.startedAt < 30 * 60 * 1000;
+  !!scan && !scan.finishedAt && Date.now() - scan.startedAt < TIMING.scanRunningWindow;
 
 
 /**
@@ -89,4 +90,27 @@ export function useOrdersTab() {
     };
   }, []);
   return state;
+}
+
+/**
+ * Scan buttons, shared by the popup and side panel: a scan runs only on the
+ * My Orders page in front, one at a time; Update needs the latest report to
+ * be from the same Daraz country as that tab.
+ */
+export function useScanActions(latest: Report | null, scan: ScanState | null) {
+  const ordersTab = useOrdersTab();
+  const running = scanRunning(scan);
+  const tabRegion = regionOfUrl(ordersTab.tab?.url);
+  const canScan = ordersTab.onOrders && !running;
+  const canUpdate = !!latest && !!tabRegion && latest.region === tabRegion.id;
+  return {
+    ordersTab,
+    running,
+    tabRegion,
+    canScan,
+    canUpdate,
+    /** Not on My Orders (and nothing running): the buttons explain where to go. */
+    needOrdersPage: ordersTab.ready && !ordersTab.onOrders && !running,
+    start: (mode: ScanMode) => send({ type: 'scan:start', mode })
+  };
 }

@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import { ASSET_FOLDERS } from './lib/assets';
 import { ORDER_PAGE_MATCHES } from './lib/regions';
 
 /**
@@ -36,7 +37,8 @@ export default defineConfig({
     // Only Daraz's order pages (my.daraz.*) in each supported country
     // (lib/regions.ts). No other site, and not Daraz's shopping pages.
     host_permissions: ORDER_PAGE_MATCHES,
-    web_accessible_resources: [{ resources: ['fonts/*'], matches: ORDER_PAGE_MATCHES }],
+    // Fonts and graphics the scan modal shows on Daraz's order pages.
+    web_accessible_resources: [{ resources: ASSET_FOLDERS, matches: ORDER_PAGE_MATCHES }],
     ...(mode === 'production' ? { content_security_policy: { extension_pages: EXTENSION_PAGES_CSP } } : {})
   })
 });

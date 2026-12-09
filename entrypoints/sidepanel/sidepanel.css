@@ -21,7 +21,7 @@ html, body, #root { height: 100%; }
 
 .menu-wrap { position: relative; }
 .icon-btn:disabled { opacity: .5; cursor: default; }
-.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 200px; padding: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(22, 23, 28, .16); display: flex; flex-direction: column; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 200px; padding: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; }
 .menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; font-size: 14px; }
 .menu button span { font-size: 12px; color: var(--muted); }
 .menu button:hover, .menu button:focus-visible { background: var(--paper); }
@@ -34,7 +34,8 @@ html, body, #root { height: 100%; }
 .split .val { margin-top: 2px; font-size: 14px; font-weight: 600; }
 .month-bars { margin-top: 14px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
 .month-bars > div { height: 66px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.month-bars > div > div { width: 100%; border-radius: 3px 3px 0 0; }
+.month-bars .bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--bar-off); }
+.month-bars .bar.lit { background: var(--orange); }
 .month-bars span { font-size: 10px; color: var(--muted); }
 
 .products { margin: 12px 16px 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--white); border-radius: 16px; padding: 14px 0 4px; }
@@ -42,7 +43,7 @@ html, body, #root { height: 100%; }
 .list-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .seg { display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .seg button { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-weight: 500; font-size: 13px; }
-.seg button.on { background: var(--white); box-shadow: 0 1px 3px rgba(22, 23, 28, .12); }
+.seg button.on { background: var(--white); box-shadow: var(--shadow-sm); }
 
 .search-row { margin: 10px 14px 0; display: flex; align-items: center; gap: 12px; }
 .search { flex: 1; min-width: 0; display: block; }
@@ -68,7 +69,7 @@ html, body, #root { height: 100%; }
 .confirm p { margin: 0 0 10px; font-size: 13px; }
 .confirm-actions { display: flex; gap: 8px; }
 .confirm-actions .btn { height: 40px; font-size: 14px; flex: 1; }
-.btn-danger { background: #B42318; color: var(--white); }
+.btn-danger { background: var(--danger); color: var(--white); }
 
 .empty { margin: 16px; background: var(--white); border-radius: 20px; padding: 28px 20px; display: flex; flex-direction: column; gap: 14px; }
 .empty h1 { margin: 0; font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1.25; }
@@ -83,19 +84,19 @@ html, body, #root { height: 100%; }
 .nowrap { white-space: nowrap; }
 
 .row.left .name { color: var(--muted); }
-.nc-reason { padding: 1px 7px; border-radius: 999px; background: #FDECEA; color: #A3261B; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.nc-reason { padding: 1px 7px; border-radius: 999px; background: var(--danger-bg); color: var(--danger-text); font-size: 11px; font-weight: 600; white-space: nowrap; }
 
 /* "Show excluded" switch: a real checkbox, drawn as a switch. */
 .excl-switch { flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; min-height: 36px; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
 .excl-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .excl-switch .track { width: 36px; height: 20px; flex: none; border-radius: 999px; background: var(--border); position: relative; transition: background .2s; }
-.excl-switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s; }
+.excl-switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: var(--shadow-sm); transition: transform .2s; }
 .excl-switch input:checked + .track { background: var(--ink); }
 .excl-switch input:checked + .track .knob { transform: translateX(16px); }
 .excl-switch input:focus-visible + .track { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Past report banner */
-.past-banner { margin: 10px 16px 0; padding: 10px 12px; border-radius: 10px; background: #FFF4E5; border: 1px solid #F5D6A8; font-size: 13px; }
+.past-banner { margin: 10px 16px 0; padding: 10px 12px; border-radius: 10px; background: var(--notice-bg); border: 1px solid var(--notice-border); font-size: 13px; }
 
 /* History */
 .history .top h1 { margin: 0; font-size: 16px; }
@@ -109,7 +110,7 @@ html, body, #root { height: 100%; }
 .tag { padding: 2px 8px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 11px; font-weight: 600; }
 .history-foot { margin: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .history-foot p { margin: 0; }
-.link-btn.danger { color: #B42318; align-self: flex-start; }
+.link-btn.danger { color: var(--danger); align-self: flex-start; }
 
 /* Header */
 .head-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -117,4 +118,7 @@ html, body, #root { height: 100%; }
 .text-link { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .top-confirm { margin: 10px 16px 0; }
 .total-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
-.menu button.danger strong { color: #B42318; }
+.menu button.danger strong { color: var(--danger); }
+
+.flag { height: 12px; width: auto; flex: none; }
+.head-info .region { display: inline-flex; align-items: center; gap: 5px; }

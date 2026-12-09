@@ -201,27 +201,6 @@ export function findNextPage(doc: Document): HTMLElement | null {
   return more || null;
 }
 
-/** The current page number shown by the list's pager, if any. */
-export function currentPage(doc: Document): number | null {
-  for (const pager of Array.from(doc.querySelectorAll<HTMLElement>(PAGER))) {
-    const cur = pager.querySelector<HTMLElement>('[aria-current="page"], [aria-current="true"], [class*="current" i], [class*="active" i]');
-    const n = cur ? parseInt((cur.textContent || '').trim(), 10) : NaN;
-    if (!Number.isNaN(n)) return n;
-  }
-  return null;
-}
-
-/** The pager button for page n. */
-export function pageButton(doc: Document, n: number): HTMLElement | null {
-  for (const pager of Array.from(doc.querySelectorAll<HTMLElement>(PAGER))) {
-    const el = Array.from(pager.querySelectorAll<HTMLElement>('button, a, li')).find(
-      (x) => (x.textContent || '').trim() === String(n) && !x.querySelector('button, a')
-    );
-    if (el && !isDisabled(el)) return el;
-  }
-  return null;
-}
-
 /** Pager-looking elements, for diagnostics when paging stops early. */
 export function describePager(doc: Document) {
   return Array.from(doc.querySelectorAll<HTMLElement>(PAGER))

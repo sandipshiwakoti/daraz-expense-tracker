@@ -6,12 +6,6 @@ export interface Insight {
   text: string;
 }
 
-export interface ScanProgress {
-  /** Orders read so far, and how many there are. */
-  read: number;
-  total: number;
-}
-
 /** Average time one order takes (page load + the polite pause), before we've measured any. */
 export const EST_MS_PER_ORDER = 3800;
 

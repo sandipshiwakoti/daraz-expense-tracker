@@ -6,7 +6,6 @@ import type { Item, Order, ParsedOrder } from './types';
 
 /** Counts towards spend: paid for and kept (see lib/status.ts for every case). */
 export const isCounted = (status: string) => classifyStatus(status).counted;
-export const isLeftOut = (status: string) => !isCounted(status);
 
 /**
  * Turns a parsed detail page into the stored order and its items.
@@ -114,3 +113,5 @@ export function needsRead(known: KnownOrder | undefined, recentDays: number, now
 
 /** Why an item isn't in the report, in a word or two. */
 export const leftOutReason = (status: string) => classifyStatus(status).reason;
+/** …and as a sentence. */
+export const leftOutWhy = (status: string) => classifyStatus(status).why;

@@ -28,10 +28,13 @@ export const setMoneyRegion = (r: Region | null | undefined) => {
 };
 export const moneyRegion = () => current;
 
-/** 129950 → "Rs 1,300" / "৳ 1,300" (rounded, grouped the local way). */
-export function rs(p: Paisa): string {
-  return `${current.currency.symbol} ${Math.round(p / 100).toLocaleString(current.currency.locale)}`;
+/** 129950 → "Rs 1,300" / "৳ 1,300" in a given country's currency (rounded, grouped the local way). */
+export function formatMoney(p: Paisa, region: Region = current): string {
+  return `${region.currency.symbol} ${Math.round(p / 100).toLocaleString(region.currency.locale)}`;
 }
+
+/** An amount in the current report's currency. */
+export const rs = (p: Paisa) => formatMoney(p);
 
 /** 129950 → "1299.50" for CSV. */
 export const rupees = (p: Paisa) => (p / 100).toFixed(2);

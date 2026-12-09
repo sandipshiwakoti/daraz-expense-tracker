@@ -4,7 +4,7 @@
  * with a DOM (service workers have no DOMParser). Storage goes through the
  * background, which owns IndexedDB.
  */
-import { MAX_LIST_PAGES, READ_GAP, RECENT_DAYS } from '../config';
+import { MAX_LIST_PAGES, READ_GAP, RECENT_DAYS, TIMING } from '../config';
 import { darazUrls, DEFAULT_REGION, isOrdersList, LOGIN_URL_RE, regionOfUrl, type Region } from '../regions';
 import type { KnownOrders, ReportData, SavedOrder, ScanBase } from '../messages';
 import { send } from '../messages';
@@ -64,8 +64,6 @@ class LoadError extends Error {}
 class StopError extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** How long an order stays on the card "being scanned" before it prints. */
-const SCAN_SHOW_MS = 1200;
 const gap = () => sleep(READ_GAP.min + Math.random() * (READ_GAP.max - READ_GAP.min));
 
 export class Scanner {
@@ -178,7 +176,7 @@ export class Scanner {
       const t = setTimeout(() => {
         this.set({ diagnostic: JSON.stringify({ reason: 'Page did not finish loading in 30 s', url }, null, 2) });
         reject(new LoadError('timeout'));
-      }, 30000);
+      }, TIMING.pageLoadTimeout);
       this.frame.onload = () => {
         clearTimeout(t);
         resolve();
@@ -188,14 +186,14 @@ export class Scanner {
   }
 
   /** Waits until `ready(doc)` in the frame. A Daraz check pauses here until it's solved. */
-  private async waitInFrame<T>(ready: (doc: Document) => T | null, timeoutMs = 20000): Promise<T> {
+  private async waitInFrame<T>(ready: (doc: Document) => T | null, timeoutMs: number = TIMING.pageReadyTimeout): Promise<T> {
     const deadline = Date.now() + timeoutMs;
     let checkedLogin = false;
     for (;;) {
       const doc = this.frameDocOrNull();
       if (!doc) {
         // On another site (or between pages). Only a real sign-out stops the scan.
-        if (!checkedLogin && Date.now() > deadline - timeoutMs + 3000) {
+        if (!checkedLogin && Date.now() > deadline - timeoutMs + TIMING.signInCheckAfter) {
           checkedLogin = true;
           if (await this.signedOut()) throw new BlockError('login');
         }
@@ -203,7 +201,7 @@ export class Scanner {
           this.set({ diagnostic: JSON.stringify({ reason: 'The hidden page went to an address the extension cannot read', src: this.frame.src }, null, 2) });
           throw new LoadError('frame not readable');
         }
-        await sleep(500);
+        await sleep(TIMING.pollMs);
         continue;
       }
       const block = detectBlock(doc, this.frame.contentWindow?.location.href || '');
@@ -219,16 +217,16 @@ export class Scanner {
         this.diagnose(doc, this.frame.contentWindow?.location.href || this.frame.src, 'Page loaded but did not parse');
         throw new LoadError('not ready');
       }
-      await sleep(500);
+      await sleep(TIMING.pollMs);
     }
   }
 
   /** Shows "Daraz wants to check it's you" and waits for the check to go away. */
   private async solveCheck() {
     this.set({ phase: 'needs', need: { kind: 'captcha', orderIndex: this.view.index } });
-    const deadline = Date.now() + 15 * 60000;
+    const deadline = Date.now() + TIMING.checkTimeout;
     for (;;) {
-      await sleep(1000);
+      await sleep(TIMING.checkPollMs);
       let doc: Document;
       try {
         doc = this.frameDoc();
@@ -263,7 +261,7 @@ export class Scanner {
               const rendered = await this.waitInFrame((doc) => {
                 const r = parseOrderDetail(doc, orderNo);
                 return r && !isPlaceholder(r.items, orderNo) ? r : null;
-              }, 12000);
+              }, TIMING.renderedDetailTimeout);
               return { ...parsed, items: rendered.items.length ? rendered.items : parsed.items };
             } catch (err) {
               if (err instanceof BlockError) throw err;
@@ -330,8 +328,8 @@ export class Scanner {
           return null;
         }
         const quiet = Date.now() - changedAt;
-        if (ids.length && quiet > 1500) return ids;
-        if (!ids.length && listIsEmpty(doc) && quiet > 3000) return ids;
+        if (ids.length && quiet > TIMING.listQuietMs) return ids;
+        if (!ids.length && listIsEmpty(doc) && quiet > TIMING.emptyListQuietMs) return ids;
         return null;
       }, ms);
     };
@@ -373,7 +371,7 @@ export class Scanner {
 
       let ids: string[] = [];
       try {
-        ids = await pageIds(mark, next ? 20000 : 8000);
+        ids = await pageIds(mark, next ? TIMING.nextPageTimeout : TIMING.scrollLoadTimeout);
       } catch (err) {
         if (err instanceof BlockError || err instanceof StopError) throw err;
       }
@@ -385,7 +383,7 @@ export class Scanner {
       pages++;
       this.set({ listPage: pages, listFound: all.length });
       this.log(`Page ${pages}: ${fresh.length} more orders (${all.length} so far)`);
-      await sleep(800);
+      await sleep(TIMING.betweenListPages);
     }
 
     if (pages === 1 && MAX_LIST_PAGES > 1 && !updating) {
@@ -479,11 +477,11 @@ export class Scanner {
           etaMs: perOrder * (queue.length - i - 1)
         });
         this.log(`Scanning order ${i + 1}`);
-        await sleep(SCAN_SHOW_MS);
+        await sleep(TIMING.scanShowMs);
         this.checkStop();
         // 3. Printed: its lines go onto the receipt and its bar fills in.
         this.set({ readItems: [...this.view.readItems, ...kept], ticks: ticksNow });
-        if (i < queue.length - 1) await sleep(Math.max(0, READ_GAP.min - SCAN_SHOW_MS + Math.random() * (READ_GAP.max - READ_GAP.min)));
+        if (i < queue.length - 1) await sleep(Math.max(0, READ_GAP.min - TIMING.scanShowMs + Math.random() * (READ_GAP.max - READ_GAP.min)));
         this.checkStop();
       }
 
@@ -526,7 +524,7 @@ export class Scanner {
       } catch (err) {
         if (err instanceof BlockError || err instanceof StopError) throw err;
         if (attempt === 0) {
-          await sleep(3000);
+          await sleep(TIMING.retryAfter);
           continue;
         }
         this.set({ phase: 'needs', need: { kind: 'network', orderIndex: index } });

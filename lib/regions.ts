@@ -2,8 +2,10 @@
  * Every Daraz country the extension supports. Each runs the same Daraz
  * platform, so pages look the same; addresses and currency differ.
  */
+export type RegionId = 'np' | 'pk' | 'bd' | 'lk';
+
 export interface Region {
-  id: 'np' | 'pk' | 'bd' | 'lk';
+  id: RegionId;
   name: string;
   /** e.g. 'daraz.com.np' */
   domain: string;

@@ -1,28 +1,10 @@
-/* Tokens from the design canvas. Used by the popup and side panel. */
+@import './tokens.css';
+
+/* Base styles for the extension pages (popup, side panel, report, privacy). */
 @font-face { font-family: 'DET Figtree'; src: url('/fonts/Figtree.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: 'DET Unbounded'; src: url('/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
 @font-face { font-family: 'DET Bricolage'; src: url('/fonts/Bricolage-Grotesque.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
 
-:root {
-  --ground: #E9EAE4;
-  --paper: #F7F7F4;
-  --white: #FFFFFF;
-  --ink: #16171C;
-  --text-2: #45484F;
-  --muted: #5A5D68;
-  --border: #D9DBD3;
-  --line: #E2E3DC;
-  --tile-border: #C9CBC2;
-  --chip: #E4E5DE;
-  --control-border: #8C8F97;
-  --bar-off: #D9DBD3;
-  --orange: #FF5B14;
-  --green: #1C7A4F;
-  --focus: #2E62D9;
-  --font-text: 'DET Figtree', system-ui, sans-serif;
-  --font-num: 'DET Unbounded', system-ui, sans-serif;
-  --font-logo: 'DET Bricolage', system-ui, sans-serif;
-}
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-text); font-variant-numeric: tabular-nums; }
