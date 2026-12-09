@@ -1,17 +1,4 @@
-// Daraz Nepal. Every URL the extension touches lives here.
-export const DARAZ = {
-    ordersHost: "my.daraz.com.np",
-    ordersUrl: "https://my.daraz.com.np/customer/order/index",
-    /** Any orders list page, with or without a trailing slash or tracking (?spm=…) query. */
-    isOrdersList: (url: string) =>
-        /^https:\/\/my\.daraz\.com\.np\/customer\/order\/index\/?(\?|#|$)/i.test(
-            url,
-        ),
-    detailUrl: (orderNo: string) =>
-        `https://my.daraz.com.np/customer/order/view/?tradeOrderId=${encodeURIComponent(orderNo)}`,
-    loginUrl: "https://member.daraz.com.np/user/login",
-    tabPatterns: ["https://my.daraz.com.np/*", "https://www.daraz.com.np/*"],
-};
+// Daraz addresses and currencies for every supported country live in ./regions.ts.
 
 /** Opening the orders page with this hash starts a scan once the content script loads. */
 export const SCAN_HASH = "#det-scan";

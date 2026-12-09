@@ -1,3 +1,4 @@
+import { moneyRegion } from './money';
 import { toCsv } from './report';
 import type { Period, Range } from './report';
 import type { Item } from './types';
@@ -25,9 +26,10 @@ export function exportCsv(items: Item[], f: ExportFilter) {
 }
 
 export function exportXlsx(items: Item[], f: ExportFilter) {
+  const cur = moneyRegion().currency.code;
   const r = (p: number) => Math.round(p) / 100;
   const rows: (string | number)[][] = [
-    ['Date', 'Order', 'Product', 'Variant', 'Quantity', 'Unit price (Rs)', 'Delivery share (Rs)', 'Voucher share (Rs)', 'You paid (Rs)']
+    ['Date', 'Order', 'Product', 'Variant', 'Quantity', `Unit price (${cur})`, `Delivery share (${cur})`, `Voucher share (${cur})`, `You paid (${cur})`]
   ];
   for (const x of items) rows.push([x.placedAt, x.orderNo, x.name, x.variant, x.qty, r(x.unitPrice), r(x.deliveryShare), r(x.voucherShare), r(x.paid)]);
   const sum = (k: (x: Item) => number) => r(items.reduce((a, x) => a + k(x), 0));

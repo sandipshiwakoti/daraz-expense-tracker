@@ -1,11 +1,13 @@
+import { ORDER_PAGE_MATCHES } from '@/lib/regions';
+
 /**
- * Runs in the page's own JavaScript world on my.daraz.com.np, before Daraz's
+ * Runs in the page's own JavaScript world on Daraz's My Orders site, before Daraz's
  * scripts. Daraz renders orders from background requests, so this passes the
  * responses that mention orders to the extension's content script. Nothing
  * leaves the browser: messages only go to this same tab.
  */
 export default defineContentScript({
-  matches: ['https://my.daraz.com.np/*'],
+  matches: ORDER_PAGE_MATCHES,
   world: 'MAIN',
   runAt: 'document_start',
   allFrames: true,

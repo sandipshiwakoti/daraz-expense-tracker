@@ -1,16 +1,20 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { SCAN_HASH } from '@/lib/config';
+import { setMoneyRegion } from '@/lib/money';
+import { ORDER_PAGE_MATCHES, regionOfUrl } from '@/lib/regions';
 import { Scanner } from '@/lib/daraz/scanner';
 import type { ToContent } from '@/lib/messages';
 import { ScanModal } from './ScanModal';
 import './modal.css';
 
 export default defineContentScript({
-  matches: ['https://my.daraz.com.np/*'],
+  matches: ORDER_PAGE_MATCHES,
   cssInjectionMode: 'ui',
 
   async main(ctx) {
     injectFonts();
+    // Amounts in this tab use this Daraz site's currency.
+    setMoneyRegion(regionOfUrl(location.href));
     let scanner: Scanner | null = null;
     let mounted: Awaited<ReturnType<typeof createShadowRootUi<Root>>> | null = null;
 

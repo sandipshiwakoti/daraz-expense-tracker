@@ -3,7 +3,8 @@ import { db } from '@/lib/db';
 import { keptItems } from '@/lib/report';
 import type { Item, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
-import { DARAZ } from '@/lib/config';
+import { setMoneyRegion } from '@/lib/money';
+import { DEFAULT_REGION, isOrdersList, regionById } from '@/lib/regions';
 
 export interface ReportState {
   loading: boolean;
@@ -20,6 +21,8 @@ export function useReport(): ReportState {
       db.scanState.get('current'),
       db.orders.orderBy('scannedAt').last()
     ]);
+    // Amounts show in the currency of the country this report was scanned from.
+    setMoneyRegion(regionById(items[0]?.region) ?? DEFAULT_REGION);
     return { items: keptItems(items), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null };
   }, []);
   return data ? { loading: false, ...data } : { loading: true, items: [], scan: null, lastScanAt: null };
@@ -41,7 +44,7 @@ export function useOrdersTab() {
   useEffect(() => {
     const check = async () => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      setState({ ready: true, onOrders: !!tab?.url && DARAZ.isOrdersList(tab.url), tab: tab ?? null });
+      setState({ ready: true, onOrders: !!tab?.url && isOrdersList(tab.url), tab: tab ?? null });
     };
     void check();
     const onUpdated = (_id: number, info: { url?: string; status?: string }) => info.url || info.status === 'complete' ? void check() : undefined;

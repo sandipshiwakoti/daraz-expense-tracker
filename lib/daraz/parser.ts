@@ -11,6 +11,7 @@
  */
 import { MONTHS } from '../format';
 import { hasAmount, parseAmount, type Paisa } from '../money';
+import { LOGIN_URL_RE } from '../regions';
 import type { ParsedItem, ParsedOrder } from '../types';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG']);
@@ -36,7 +37,7 @@ export function textLines(root: Node): string[] {
 export type Block = 'captcha' | 'login' | null;
 
 export function detectBlock(doc: Document, url: string): Block {
-  if (/member\.daraz|\/user\/login|\/login\b/i.test(url)) return 'login';
+  if (LOGIN_URL_RE.test(url)) return 'login';
   if (/punish|_____tmd_____|captcha/i.test(url)) return 'captcha';
   if (doc.querySelector('#nc_1_n1z, .nc_wrapper, .nc-container, #baxia-dialog-content, .baxia-dialog, iframe[src*="punish"], iframe[src*="captcha"]')) return 'captcha';
   const text = (doc.body?.textContent || '').slice(0, 20000);

@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import { ALL_SITE_MATCHES, ORDER_PAGE_MATCHES } from './lib/regions';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
@@ -11,11 +12,9 @@ export default defineConfig({
     minimum_chrome_version: '116',
     action: { default_title: 'Daraz Expense Tracker' },
     permissions: ['storage', 'sidePanel', 'tabs'],
-    // Order pages live on my.daraz.com.np; www is included so the popup can
-    // recognise a Daraz tab the user already has open.
-    host_permissions: ['https://www.daraz.com.np/*', 'https://my.daraz.com.np/*'],
-    web_accessible_resources: [
-      { resources: ['fonts/*'], matches: ['https://my.daraz.com.np/*'] }
-    ]
+    // Every supported Daraz country (lib/regions.ts). Order pages live on
+    // my.daraz.*; www is included so the popup can recognise any Daraz tab.
+    host_permissions: ALL_SITE_MATCHES,
+    web_accessible_resources: [{ resources: ['fonts/*'], matches: ORDER_PAGE_MATCHES }]
   }
 });

@@ -20,6 +20,8 @@ export interface Order {
   parser?: number;
   /** Position in Daraz's own order list (0 = top) at the last scan. */
   listPos?: number;
+  /** Daraz country (regions.ts id), for its currency. */
+  region?: string;
 }
 
 export interface Item {
@@ -39,6 +41,8 @@ export interface Item {
   imageUrl: string;
   /** Copied from its order, for sorting like Daraz's list. */
   listPos?: number;
+  /** Daraz country (regions.ts id), for its currency. */
+  region?: string;
 }
 
 export interface ScanState {
@@ -63,6 +67,8 @@ export interface ParsedItem {
 
 export interface ParsedOrder {
   orderNo: string;
+  /** Daraz country the order was read from. */
+  region?: string;
   placedAt: string;
   status: string;
   subtotal: Paisa | null;

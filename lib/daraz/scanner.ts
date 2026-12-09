@@ -1,10 +1,11 @@
 /**
- * Scan engine. Runs in the content script on my.daraz.com.np, because that is
+ * Scan engine. Runs in the content script on a Daraz My Orders page, because that is
  * the only place Daraz pages can be read with the user's session and parsed
  * with a DOM (service workers have no DOMParser). Storage goes through the
  * background, which owns IndexedDB.
  */
-import { DARAZ, MAX_LIST_PAGES, READ_GAP } from '../config';
+import { MAX_LIST_PAGES, READ_GAP } from '../config';
+import { darazUrls, DEFAULT_REGION, isOrdersList, LOGIN_URL_RE, regionOfUrl, type Region } from '../regions';
 import type { ReportData, SavedOrder } from '../messages';
 import { send } from '../messages';
 import { isCounted } from '../spend';
@@ -67,6 +68,9 @@ export class Scanner {
   private running = false;
   private pagingNote: string | null = null;
   private stopRequested = false;
+  /** The Daraz country this tab is on; scans read that country's orders. */
+  readonly region: Region = regionOfUrl(location.href) ?? DEFAULT_REGION;
+  private readonly urls = darazUrls(this.region);
   view: ScanView = Scanner.blank();
 
   static blank(): ScanView {
@@ -155,8 +159,8 @@ export class Scanner {
   /** Is the user really signed out? Asks Daraz directly instead of guessing from a page. */
   private async signedOut(): Promise<boolean> {
     try {
-      const res = await fetch(DARAZ.ordersUrl, { credentials: 'include' });
-      return /member\.daraz|\/login/i.test(res.url);
+      const res = await fetch(this.urls.ordersUrl, { credentials: 'include' });
+      return LOGIN_URL_RE.test(res.url);
     } catch {
       return false;
     }
@@ -233,11 +237,11 @@ export class Scanner {
 
   /** Detail page: try a plain fetch first, then the rendered page. */
   private async loadDetail(orderNo: string) {
-    const url = DARAZ.detailUrl(orderNo);
+    const url = this.urls.detailUrl(orderNo);
     let fetched: Document | null = null;
     try {
       const res = await fetch(url, { credentials: 'include' });
-      if (/member\.daraz|\/login/i.test(res.url)) throw new BlockError('login');
+      if (LOGIN_URL_RE.test(res.url)) throw new BlockError('login');
       if (res.ok) {
         fetched = new DOMParser().parseFromString(await res.text(), 'text/html');
         const block = detectBlock(fetched, res.url);
@@ -291,7 +295,7 @@ export class Scanner {
     this.log('Opening your order list');
     let mark = netMark();
     // The same list address the user is on (Daraz's own link), else the default.
-    const listUrl = DARAZ.isOrdersList(location.href) ? location.href.split('#')[0] : DARAZ.ordersUrl;
+    const listUrl = isOrdersList(location.href) ? location.href.split('#')[0] : this.urls.ordersUrl;
     await this.loadFrame(listUrl);
 
     // A page is read once responses stop adding orders for a moment.
@@ -406,7 +410,7 @@ export class Scanner {
         const preview = previews.get(queue[i]);
         this.set({ index: i, current: null, preview: preview?.length ? preview : null });
         this.log(`Opening order ${i + 1}'s detail page`);
-        const parsed = await this.readWithRetry(queue[i], i);
+        const parsed = { ...(await this.readWithRetry(queue[i], i)), region: this.region.id };
         // Two list entries can lead to the same order page: count it once.
         const dup = seen.has(parsed.orderNo);
         seen.add(parsed.orderNo);

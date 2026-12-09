@@ -1,4 +1,5 @@
-import { DARAZ, SCAN_HASH } from '@/lib/config';
+import { SCAN_HASH } from '@/lib/config';
+import { isOrdersList } from '@/lib/regions';
 import { clearAll, clearStage, commitStage, db, getScanState, stageOrder } from '@/lib/db';
 import type { KnownOrders, ReportData, ResumeInfo, SavedOrder, ToBackground } from '@/lib/messages';
 import { buildOrder } from '@/lib/spend';
@@ -91,7 +92,7 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
  */
 async function startScan() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tab?.id || !tab.url || !DARAZ.isOrdersList(tab.url)) return { ok: false, reason: 'not-orders-page' };
+  if (!tab?.id || !tab.url || !isOrdersList(tab.url)) return { ok: false, reason: 'not-orders-page' };
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'scan:begin' });
   } catch {

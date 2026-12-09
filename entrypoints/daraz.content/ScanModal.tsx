@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoxIcon, Brand, ListIcon, ReceiptIcon, StateIcon, type StateIconKind } from '@/components/icons';
-import { DARAZ } from '@/lib/config';
+import { darazUrls, DEFAULT_REGION, regionOfUrl } from '@/lib/regions';
 import type { ScanView, Scanner, Tick } from '@/lib/daraz/scanner';
 import { MONTHS, plural, shortDate } from '@/lib/format';
 import { rs } from '@/lib/money';
@@ -387,7 +387,7 @@ function Needs({ v, scanner, onClose }: { v: ScanView; scanner: Scanner; onClose
       title: 'Sign in to Daraz to continue',
       body: readOrders ? `Your Daraz session ended. The ${plural(readOrders, 'order')} already read ${readOrders === 1 ? 'is' : 'are'} saved.` : 'Daraz needs you to sign in before your orders can be read.',
       action: 'Open Daraz sign in',
-      run: () => (location.href = DARAZ.loginUrl)
+      run: () => (location.href = darazUrls(regionOfUrl(location.href) ?? DEFAULT_REGION).loginUrl)
     },
     network: v.total
       ? { icon: 'network', title: `Order ${n} didn't load`, body: "Check your connection, then retry. It isn't in your total until it loads.", action: `Retry order ${n}`, run: () => scanner.retry() }

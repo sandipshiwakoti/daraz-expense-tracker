@@ -48,7 +48,8 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
     itemCount: p.items.length,
     scannedAt,
     totalsMatched,
-    parser: PARSER_VERSION
+    parser: PARSER_VERSION,
+    region: p.region
   };
 
   const kept = p.items.filter((it) => isCounted(it.status || p.status));
@@ -68,7 +69,8 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
       qty: it.qty,
       unitPrice: it.unitPrice,
       status,
-      imageUrl: it.imageUrl
+      imageUrl: it.imageUrl,
+      region: p.region
     };
     if (!isCounted(status)) return { ...base, deliveryShare: 0, voucherShare: 0, paid: 0 };
     keptIndex++;
