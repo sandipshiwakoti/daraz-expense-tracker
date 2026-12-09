@@ -5,14 +5,15 @@ import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { countText, last12Months, paidOf } from '@/lib/report';
 import { regionOfUrl } from '@/lib/regions';
+import type { ScanMode } from '@/lib/types';
 
 export function App() {
-  const { loading, items, scan, lastScanAt, region } = useReport();
+  const { loading, report, items, scan, lastScanAt, region } = useReport();
   const [note, setNote] = useState('');
   const ordersTab = useOrdersTab();
 
-  const startScan = async () => {
-    await send({ type: 'scan:start' });
+  const startScan = async (mode: ScanMode) => {
+    await send({ type: 'scan:start', mode });
     window.close();
   };
 
@@ -34,8 +35,10 @@ export function App() {
   const place = (region ?? tabRegion)?.name;
   const reportButton = <button className="btn btn-primary push" onClick={openReport}>Open full report</button>;
   const canScan = ordersTab.onOrders && !running;
-  const scanButton = (label: string) => (
-    <button className="btn btn-secondary" onClick={startScan} disabled={!canScan} aria-describedby="scan-hint">
+  // Update needs a report from the same Daraz country as this tab.
+  const canUpdate = !!report && !!tabRegion && report.region === tabRegion.id;
+  const scanButton = (label: string, mode: ScanMode) => (
+    <button className="btn btn-secondary" onClick={() => startScan(mode)} disabled={!canScan} aria-describedby="scan-hint">
       {running ? 'Scanning…' : label}
     </button>
   );
@@ -53,7 +56,7 @@ export function App() {
       <p className="hint" id="scan-hint">{idle}</p>
     );
 
-  if (!items.length) {
+  if (!report) {
     return (
       <main className="popup">
         <Brand />
@@ -61,7 +64,7 @@ export function App() {
         <h1 className="title">See what you've really spent on Daraz</h1>
         <p className="lead">Reads each order's details, including delivery fees and vouchers. Everything stays in your browser.</p>
         {reportButton}
-        {scanButton('Scan my orders')}
+        {scanButton('Scan my orders', 'full')}
         {tabRegion && ordersTab.onOrders && !running && !note ? (
           <p className="hint" id="scan-hint">Ready to scan your Daraz {tabRegion.name} orders.</p>
         ) : (
@@ -94,8 +97,17 @@ export function App() {
         <span className="text-2">{lastScanAt ? capitalize(whenText(lastScanAt)) : '–'}</span>
       </div>
       {reportButton}
-      {scanButton('Rescan')}
-      {scanHint('Rescan reads every order again and replaces this report when done.')}
+      {scanButton(canUpdate ? 'Update report' : 'Scan my orders', canUpdate ? 'update' : 'full')}
+      {canUpdate && canScan && !note ? (
+        <p className="hint" id="scan-hint">
+          Reads only new orders and ones that could still change.{' '}
+          <button className="text-link" onClick={() => startScan('full')} title="Reads every order again into a new report. This one moves to history.">
+            Full rescan
+          </button>
+        </p>
+      ) : (
+        scanHint(report && tabRegion && !canUpdate ? `Scans your Daraz ${tabRegion.name} orders into a new report.` : 'Reads every order on this page and the ones after it.')
+      )}
       <button className="privacy-link" onClick={() => { void openPrivacy(); window.close(); }}>How it works &amp; privacy</button>
     </main>
   );

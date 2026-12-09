@@ -1,14 +1,12 @@
 import { PARSER_VERSION } from './config';
 import { safeImageUrl } from './daraz/guard';
-import { classifyStatus } from './status';
+import { classifyStatus, isFinalLeftOut } from './status';
 import type { Item, Order, ParsedOrder } from './types';
 
-const SETTLED = /deliver|complete|cancel|refund|return|closed/i;
 
 /** Counts towards spend: paid for and kept (see lib/status.ts for every case). */
 export const isCounted = (status: string) => classifyStatus(status).counted;
 export const isLeftOut = (status: string) => !isCounted(status);
-export const isSettled = (status: string) => SETTLED.test(status);
 
 /**
  * Turns a parsed detail page into the stored order and its items.
@@ -87,17 +85,31 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
   return { order, items };
 }
 
-/** Which orders a scan should read: new ones, plus recent or unsettled ones. */
-export function needsRead(
-  known: { placedAt: string; status: string; parser?: number } | undefined,
-  recentDays: number,
-  now = new Date()
-): boolean {
+/** What an Update scan knows about an order from the report it's updating. */
+export interface KnownOrder {
+  placedAt: string;
+  /** Status of each of its items. */
+  statuses: string[];
+  parser?: number;
+}
+
+/**
+ * Whether an Update scan must re-read an order. Re-read: new orders, orders
+ * read by an older parser, anything not finished (on the way, unpaid, refund
+ * or cancellation in progress, no status), and delivered items from the last
+ * `recentDays` (they can still be returned). Finished, older orders are
+ * carried over as they are.
+ */
+export function needsRead(known: KnownOrder | undefined, recentDays: number, now = new Date()): boolean {
   if (!known) return true;
-  if (known.parser !== undefined && known.parser < PARSER_VERSION) return true;
-  if (!isSettled(known.status)) return true;
+  if ((known.parser ?? 0) < PARSER_VERSION) return true;
   const ageDays = (now.getTime() - new Date(known.placedAt + 'T00:00:00').getTime()) / 86400000;
-  return ageDays < recentDays;
+  return known.statuses.some((st) => {
+    const s = classifyStatus(st);
+    if (isFinalLeftOut(s.key)) return false; // refunded, returned, cancelled, delivery failed: done
+    if (s.counted) return ageDays < recentDays; // delivered: may still be returned for a while
+    return true; // on the way, unpaid, refund or cancellation in progress, unknown
+  }) || !known.statuses.length;
 }
 
 /** Why an item isn't in the report, in a word or two. */

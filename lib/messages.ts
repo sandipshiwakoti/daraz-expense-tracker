@@ -1,30 +1,35 @@
-import type { Item, ParsedOrder, ScanState } from './types';
+import type { KnownOrder } from './spend';
+import type { Item, ParsedOrder, ScanMode } from './types';
 
 /** Content script → background */
 export type ToBackground =
-  | { type: 'scan:resumeInfo' }
-  | { type: 'scan:known'; orderNos: string[] }
-  | { type: 'scan:setQueue'; orderQueue: string[]; listOrder: string[] }
+  | { type: 'scan:base' }
+  | { type: 'scan:known'; orderNos: string[]; reportId: string }
+  | { type: 'scan:setQueue'; orderQueue: string[]; listOrder: string[]; mode: ScanMode; baseReportId: string | null; region: string; listComplete: boolean }
   | { type: 'scan:saveOrder'; parsed: ParsedOrder; position: number; requestedNo: string }
-  | { type: 'data:clear' }
   | { type: 'scan:finish' }
-  | { type: 'report:get' }
-  | { type: 'scan:staged' }
   | { type: 'scan:discard' }
   | { type: 'scan:checkToken'; token: string }
+  | { type: 'report:get'; reportId?: string }
   | { type: 'panel:open' }
   /** Popup or side panel → background */
-  | { type: 'scan:start' };
+  | { type: 'scan:start'; mode: ScanMode }
+  | { type: 'report:delete'; id: string }
+  | { type: 'report:deleteAll' };
 
 /** Background → content script */
-export type ToContent = { type: 'scan:begin' };
+export type ToContent = { type: 'scan:begin'; mode: ScanMode };
 
-export interface ResumeInfo {
-  state: ScanState | null;
+/** The report an Update scan would refresh: the latest one. */
+export interface ScanBase {
+  reportId: string | null;
+  region: string | null;
+  /** The report covers the whole order list, so an Update may stop early. */
+  listComplete: boolean;
 }
 
 export interface KnownOrders {
-  known: Record<string, { placedAt: string; status: string; parser?: number }>;
+  known: Record<string, KnownOrder>;
 }
 
 export interface SavedOrder {

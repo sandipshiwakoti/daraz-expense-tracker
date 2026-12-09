@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { byDarazOrder, keptItems } from '@/lib/report';
 import { isCounted } from '@/lib/spend';
-import type { Item, ScanState } from '@/lib/types';
+import type { Item, Report, ScanMode, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
 import { DEFAULT_REGION, isOrdersList, regionById, type Region } from '@/lib/regions';
@@ -12,6 +12,10 @@ export const openPrivacy = () => chrome.tabs.create({ url: chrome.runtime.getURL
 
 export interface ReportState {
   loading: boolean;
+  /** The report shown: the one asked for, else the latest. Null before any scan. */
+  report: Report | null;
+  /** Every report, newest first: the latest and its history. */
+  reports: Report[];
   items: Item[];
   /** Items seen but not counted (cancelled, refund in progress, on the way…), in Daraz's order. */
   leftOut: Item[];
@@ -21,24 +25,40 @@ export interface ReportState {
   region: Region | null;
 }
 
-/** Live view of stored spend for extension pages; updates while a scan writes. */
-export function useReport(): ReportState {
+const EMPTY: ReportState = { loading: true, report: null, reports: [], items: [], leftOut: [], scan: null, lastScanAt: null, region: null };
+
+/**
+ * Live view of a stored report for extension pages: the latest, or `reportId`
+ * when looking at one from history. Updates when a scan finishes.
+ */
+export function useReport(reportId?: string | null): ReportState {
   const data = useLiveQuery(async () => {
-    const [items, scan, latest] = await Promise.all([
-      db.items.toArray(),
-      db.scanState.get('current'),
-      db.orders.orderBy('scannedAt').last()
-    ]);
+    const [reports, scan] = await Promise.all([db.reports.orderBy('createdAt').reverse().toArray(), db.scanState.get('current')]);
+    const report = (reportId && reports.find((r) => r.id === reportId)) || reports[0] || null;
+    const items: Item[] = report ? await db.reportItems.where('reportId').equals(report.id).toArray() : [];
     // Amounts show in the currency of the country this report was scanned from.
-    // Reports from before regions existed are Nepal's.
-    const region = items.length ? regionById(items[0].region) ?? DEFAULT_REGION : null;
+    const region = report ? regionById(report.region) ?? DEFAULT_REGION : null;
     setMoneyRegion(region ?? DEFAULT_REGION);
-    return { items: keptItems(items), leftOut: items.filter((x) => !isCounted(x.status)).sort(byDarazOrder), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null, region };
-  }, []);
-  return data ? { loading: false, ...data } : { loading: true, items: [], leftOut: [], scan: null, lastScanAt: null, region: null };
+    return {
+      loading: false,
+      report,
+      reports,
+      items: keptItems(items),
+      leftOut: items.filter((x) => !isCounted(x.status)).sort(byDarazOrder),
+      scan: scan ?? null,
+      lastScanAt: report?.updatedAt ?? null,
+      region
+    };
+  }, [reportId]);
+  return data ?? EMPTY;
 }
 
-export const send = (msg: { type: 'scan:start' }) => chrome.runtime.sendMessage(msg);
+/** Starts a scan in the active My Orders tab: 'update' (new and changed orders) or 'full'. */
+export const send = (msg: { type: 'scan:start'; mode: ScanMode }) => chrome.runtime.sendMessage(msg);
+
+/** Deletes one report, or every report and history. */
+export const deleteReport = (id: string) => chrome.runtime.sendMessage({ type: 'report:delete', id });
+export const deleteAllReports = () => chrome.runtime.sendMessage({ type: 'report:deleteAll' });
 
 /** A scan started recently and hasn't finished (stopped scans are deleted). */
 export const scanRunning = (scan: ScanState | null) =>

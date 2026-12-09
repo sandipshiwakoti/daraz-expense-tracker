@@ -4,6 +4,7 @@ import { setMoneyRegion } from '@/lib/money';
 import { ORDER_PAGE_MATCHES, regionOfUrl } from '@/lib/regions';
 import { Scanner } from '@/lib/daraz/scanner';
 import type { ToContent } from '@/lib/messages';
+import type { ScanMode } from '@/lib/types';
 import { ScanModal } from './ScanModal';
 import './modal.css';
 
@@ -18,7 +19,7 @@ export default defineContentScript({
     let scanner: Scanner | null = null;
     let mounted: Awaited<ReturnType<typeof createShadowRootUi<Root>>> | null = null;
 
-    const begin = async () => {
+    const begin = async (mode: ScanMode = 'full') => {
       if (scanner?.isRunning()) return;
       if (!scanner) scanner = new Scanner();
       if (!mounted) {
@@ -47,11 +48,11 @@ export default defineContentScript({
         });
         mounted.mount();
       }
-      void scanner.run();
+      void scanner.run(mode);
     };
 
     chrome.runtime.onMessage.addListener((msg: ToContent) => {
-      if (msg?.type === 'scan:begin') void begin();
+      if (msg?.type === 'scan:begin') void begin(msg.mode);
     });
 
     if (location.hash.startsWith(SCAN_HASH)) {
@@ -59,7 +60,7 @@ export default defineContentScript({
       history.replaceState(null, '', location.pathname + location.search);
       // Only a code the extension itself just issued can start a scan.
       const res = await chrome.runtime.sendMessage({ type: 'scan:checkToken', token }).catch(() => null);
-      if (res?.ok) void begin();
+      if (res?.ok) void begin(res.mode ?? 'full');
     }
 
     ctx.onInvalidated(() => {

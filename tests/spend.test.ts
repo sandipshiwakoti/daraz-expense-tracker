@@ -67,17 +67,29 @@ describe('spend rules', () => {
 
   it('re-reads new, recent and unsettled orders only', () => {
     const now = new Date('2026-12-09T12:00:00');
+    const v = 99;
     expect(needsRead(undefined, 30, now)).toBe(true);
-    expect(needsRead({ placedAt: '2026-12-01', status: 'delivered' }, 30, now)).toBe(true);
-    expect(needsRead({ placedAt: '2026-06-01', status: 'shipped' }, 30, now)).toBe(true);
-    expect(needsRead({ placedAt: '2026-06-01', status: 'delivered' }, 30, now)).toBe(false);
+    expect(needsRead({ placedAt: '2026-12-01', statuses: ['delivered'], parser: v }, 30, now)).toBe(true); // recent: could be returned
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['delivered'], parser: v }, 30, now)).toBe(false); // old and done
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['in progress'], parser: v }, 30, now)).toBe(true);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['refund pending'], parser: v }, 30, now)).toBe(true);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['refunded', 'cancelled'], parser: v }, 30, now)).toBe(false);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['delivered', 'unpaid'], parser: v }, 30, now)).toBe(true);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: [''], parser: v }, 30, now)).toBe(true); // no status found
   });
 });
 
 describe('parser version', () => {
+  it('with no recent window, a completed order already in the report is never re-read', () => {
+    const now = new Date('2026-12-09T12:00:00');
+    expect(needsRead({ placedAt: '2026-12-08', statuses: ['delivered'], parser: 99 }, 0, now)).toBe(false);
+    expect(needsRead({ placedAt: '2026-12-08', statuses: ['in progress'], parser: 99 }, 0, now)).toBe(true);
+    expect(needsRead({ placedAt: '2026-12-08', statuses: ['refund pending'], parser: 99 }, 0, now)).toBe(true);
+  });
+
   it('re-reads orders read by an older parser', () => {
     const now = new Date('2026-12-09T12:00:00');
-    expect(needsRead({ placedAt: '2026-06-01', status: 'delivered', parser: 0 }, 30, now)).toBe(true);
-    expect(needsRead({ placedAt: '2026-06-01', status: 'delivered', parser: 99 }, 30, now)).toBe(false);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['delivered'], parser: 0 }, 30, now)).toBe(true);
+    expect(needsRead({ placedAt: '2026-06-01', statuses: ['delivered'], parser: 99 }, 30, now)).toBe(false);
   });
 });

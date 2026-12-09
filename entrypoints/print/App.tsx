@@ -7,7 +7,7 @@ import { applyFilter, deliveryOf, monthGroups, orderCount, paidOf, periodLabel, 
 
 /** Print-ready report for "Export → PDF"; opens Chrome's print dialog to save as PDF. */
 export function App() {
-  const { loading, items, lastScanAt } = useReport();
+  const { loading, items, lastScanAt } = useReport(new URLSearchParams(location.search).get('rid') || null);
   const params = new URLSearchParams(location.search);
   const period = (params.get('period') || 'all') as Period;
   const custom = { from: params.get('from') || '', to: params.get('to') || '' };

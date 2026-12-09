@@ -105,7 +105,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
             )}
           </div>
           {v.phase === 'done' ? (
-            <Done items={keptItems(v.report)} all={v.report} note={note} diagnostic={v.diagnostic} onOpen={openReport} onRescan={() => void scanner.run()} onClose={close} />
+            <Done items={keptItems(v.report)} all={v.report} update={v.scanMode === 'update' ? { read: v.total, upToDate: v.upToDate } : null} note={note} diagnostic={v.diagnostic} onOpen={openReport} onRescan={() => void scanner.run('update')} onClose={close} />
           ) : v.phase === 'needs' && v.need ? (
             <Needs v={v} scanner={scanner} onClose={close} />
           ) : (
@@ -431,10 +431,17 @@ function LeftOut({ all }: { all: Item[] }) {
   );
 }
 
-function Done({ items, all, note, diagnostic, onOpen, onRescan, onClose }: { items: Item[]; all: Item[]; note: string; diagnostic: string | null; onOpen: () => void; onRescan: () => void; onClose: () => void }) {
+function Done({ items, all, update, note, diagnostic, onOpen, onRescan, onClose }: { items: Item[]; all: Item[]; update: { read: number; upToDate: number } | null; note: string; diagnostic: string | null; onOpen: () => void; onRescan: () => void; onClose: () => void }) {
   const { month, buy } = biggest(items);
   return (
     <div className="body">
+      {update && (
+        <p className="update-note">
+          {update.read
+            ? `Report updated: ${plural(update.read, 'new or changed order')} read${update.upToDate ? `, ${update.upToDate} already up to date` : ''}.`
+            : 'Your report was already up to date.'}
+        </p>
+      )}
       <p className="lede">You've spent on Daraz</p>
       <h1 className="h-total num">{rs(paidOf(items))}</h1>
       <p className="sub">{items.length ? `${countText(items, true)}. Only completed purchases are counted.` : 'No completed orders to count yet.'}</p>
@@ -452,7 +459,7 @@ function Done({ items, all, note, diagnostic, onOpen, onRescan, onClose }: { ite
       )}
       <div className="actions">
         <button className="btn primary" onClick={onOpen}>Open full report</button>
-        <button className="btn outline" onClick={onRescan}>Rescan</button>
+        <button className="btn outline" onClick={onRescan}>Update again</button>
         <button className="btn link" onClick={onClose}>Close</button>
       </div>
       {note && <p className="hint" role="status">{note}</p>}

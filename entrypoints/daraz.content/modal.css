@@ -201,3 +201,4 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus)
 .pages li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12px; }
 .pages-time { white-space: nowrap; }
 .pages code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.update-note { margin: 0 0 12px; display: inline-block; padding: 6px 12px; border-radius: 999px; background: #E7F4EC; color: #14653F; font-size: 14px; font-weight: 600; }

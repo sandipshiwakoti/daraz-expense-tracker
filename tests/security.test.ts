@@ -59,8 +59,10 @@ describe('source rules', () => {
     const urls = source
       .filter((s) => !['lib/regions.ts', 'lib/daraz/guard.ts'].includes(s.file))
       .flatMap((s) => (s.text.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map((u) => `${s.file}: ${u}`))
-      // Excel's file format names (identifiers, never fetched).
-      .filter((u) => !/schemas\.openxmlformats\.org/.test(u));
+      // Excel's file format names (identifiers, never fetched), and the
+      // project's own source code link (a link people click, never fetched).
+      .filter((u) => !/schemas\.openxmlformats\.org/.test(u))
+      .filter((u) => u !== 'lib/config.ts: https://github.com');
     expect(urls).toEqual([]);
   });
 

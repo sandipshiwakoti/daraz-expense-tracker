@@ -8,6 +8,8 @@ export interface ExportFilter {
   period: Period;
   custom: Range;
   query: string;
+  /** Which report (defaults to the latest). */
+  reportId?: string;
 }
 
 const fileBase = (f: ExportFilter) =>
@@ -39,6 +41,6 @@ export function exportXlsx(items: Item[], f: ExportFilter) {
 
 /** Opens a print-ready report; Chrome's print dialog saves it as PDF. */
 export function exportPdf(f: ExportFilter) {
-  const q = new URLSearchParams({ period: f.period, from: f.custom.from, to: f.custom.to, q: f.query });
+  const q = new URLSearchParams({ period: f.period, from: f.custom.from, to: f.custom.to, q: f.query, rid: f.reportId ?? '' });
   chrome.tabs.create({ url: chrome.runtime.getURL(`/print.html?${q}` as never) });
 }

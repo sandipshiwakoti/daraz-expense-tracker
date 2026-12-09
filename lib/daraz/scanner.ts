@@ -4,13 +4,14 @@
  * with a DOM (service workers have no DOMParser). Storage goes through the
  * background, which owns IndexedDB.
  */
-import { MAX_LIST_PAGES, READ_GAP } from '../config';
+import { MAX_LIST_PAGES, READ_GAP, RECENT_DAYS } from '../config';
 import { darazUrls, DEFAULT_REGION, isOrdersList, LOGIN_URL_RE, regionOfUrl, type Region } from '../regions';
-import type { ReportData, SavedOrder } from '../messages';
+import type { KnownOrders, ReportData, SavedOrder, ScanBase } from '../messages';
 import { send } from '../messages';
+import { plural } from '../format';
 import { durationText, EST_MS_PER_ORDER } from '../insights';
-import { isCounted } from '../spend';
-import type { Item, ParsedOrder } from '../types';
+import { isCounted, needsRead } from '../spend';
+import type { Item, ParsedOrder, ScanMode } from '../types';
 import { capturedPayloads, idsSince, netMark, payloadShapes, productsFromPayloads, startNetCapture } from './net';
 import { allowedPage, BlockedUrlError, clearVisits, clickNextPage, openInFrame, readPage, safeImageUrl } from './guard';
 import { describePage, describePager, detectBlock, findNextPage, isPlaceholder, listIsEmpty, orderIdsInScripts, parseOrderDetail, parseOrderList, reconcilePrices, type Block } from './parser';
@@ -40,6 +41,10 @@ export interface ScanView {
   report: Item[];
   /** What the last unreadable page looked like (no names or addresses). */
   diagnostic: string | null;
+  /** 'update' refreshes the latest report; 'full' reads everything into a new one. */
+  scanMode: ScanMode;
+  /** Update scans: orders already in the report and finished, so not read again. */
+  upToDate: number;
   /** Plain-language log of what the scan is doing, newest last. */
   activity: string[];
   /** The order being opened, from the list's own data: photos and names, before its page loads. */
@@ -76,7 +81,7 @@ export class Scanner {
   view: ScanView = Scanner.blank();
 
   static blank(): ScanView {
-    return { phase: 'prep', total: 0, index: 0, current: null, readItems: [], ticks: [], etaMs: null, need: null, revealed: false, report: [], diagnostic: null, activity: [], listPage: 0, listFound: 0, preview: null };
+    return { phase: 'prep', total: 0, index: 0, current: null, readItems: [], ticks: [], etaMs: null, need: null, revealed: false, report: [], diagnostic: null, activity: [], listPage: 0, listFound: 0, preview: null, scanMode: 'full', upToDate: 0 };
   }
 
   constructor() {
@@ -293,7 +298,13 @@ export class Scanner {
    * shows. Daraz's list has no order numbers as text: they come from the
    * responses the page receives, collected per page from the moment it loads.
    */
-  private async collectOrderList(): Promise<string[]> {
+  /**
+   * `updating`: the report an Update scan refreshes. If that report covered
+   * the whole list (`stopEarly`), paging stops once a whole list page holds
+   * only orders it already has, finished, since every older page will too.
+   * Returns the order numbers and whether the list was read to its end.
+   */
+  private async collectOrderList(updating: string | null = null, stopEarly = false): Promise<{ ids: string[]; complete: boolean }> {
     this.log('Opening your order list');
     let mark = netMark();
     // The same list address the user is on (Daraz's own link), else the default.
@@ -339,6 +350,14 @@ export class Scanner {
     this.log(`Page 1: found ${all.length} orders`);
 
     while (fresh.length && pages < 500) {
+      if (updating && stopEarly) {
+        const { known } = await send<KnownOrders>({ type: 'scan:known', orderNos: fresh, reportId: updating });
+        if (fresh.every((id) => known[id] && !needsRead(known[id], RECENT_DAYS))) {
+          stopReason = 'reached orders already in your report';
+          this.log(`Page ${pages}: all already in your report, so older pages are too`);
+          break;
+        }
+      }
       if (pages >= MAX_LIST_PAGES) {
         stopReason = `test limit of ${MAX_LIST_PAGES} pages`;
         this.log(`Stopped after ${pages} pages (test limit)`);
@@ -369,12 +388,15 @@ export class Scanner {
       await sleep(800);
     }
 
-    if (pages === 1 && MAX_LIST_PAGES > 1) {
+    if (pages === 1 && MAX_LIST_PAGES > 1 && !updating) {
       const info = { reason: `Only one page of orders read: ${stopReason}`, orders: all.length, pager: describePager(this.frameDoc()) };
       console.warn('[Daraz Expense Tracker]', info);
       this.pagingNote = JSON.stringify(info, null, 2);
     } else this.pagingNote = null;
-    return all;
+    // The end of the list was reached, or an Update stopped at orders a
+    // complete report already has. A page limit leaves the list incomplete.
+    const complete = !stopReason.startsWith('test limit');
+    return { ids: all, complete };
   }
 
   /** Records what a page looked like when it didn't parse, for the modal's "Copy details". */
@@ -386,7 +408,7 @@ export class Scanner {
 
   // ---------- The run ----------
 
-  async run() {
+  async run(mode: ScanMode = 'full') {
     if (this.running) return;
     this.running = true;
     this.pagingNote = null;
@@ -394,15 +416,32 @@ export class Scanner {
     clearVisits();
     this.set({ ...Scanner.blank() });
     try {
-      // Every scan is a full, fresh scan: every order is read again, and the
-      // results replace the report only once all are read.
+      // Update: refresh the latest report, if it's from this Daraz country.
+      // Otherwise (or for Full rescan) read everything into a new report.
+      const base = await send<ScanBase>({ type: 'scan:base' });
+      const updating = mode === 'update' && base.reportId && base.region === this.region.id ? base.reportId : null;
+      this.set({ scanMode: updating ? 'update' : 'full' });
+
       const start = 0;
-      const queue = await this.collectOrderList();
+      const { ids: listIds, complete } = await this.collectOrderList(updating, !!updating && base.listComplete);
+      let queue = listIds;
+      if (updating) {
+        // Only new orders, and ones that could still change.
+        const { known } = await send<KnownOrders>({ type: 'scan:known', orderNos: listIds, reportId: updating });
+        queue = listIds.filter((id) => needsRead(known[id], RECENT_DAYS));
+        this.set({ upToDate: listIds.length - queue.length });
+      }
       // Photos and names from the list's data, so each order shows while its page opens.
       const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: safeImageUrl(p.imageUrl) }))]));
-      await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: queue });
+      await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: listIds, mode: updating ? 'update' : 'full', baseReportId: updating, region: this.region.id, listComplete: complete });
       const estimate = queue.length * EST_MS_PER_ORDER;
-      this.log(`Order list done: ${queue.length} orders to read, ${durationText(estimate)}`);
+      this.log(
+        updating
+          ? queue.length
+            ? `${plural(queue.length, 'new or changed order')} to read, ${durationText(estimate)}; the rest are up to date`
+            : 'Everything is already up to date'
+          : `Order list done: ${queue.length} orders to read, ${durationText(estimate)}`
+      );
 
       const ticks: Tick[] = queue.map((orderNo) => ({ orderNo, paid: null, month: null }));
       this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start, etaMs: estimate });
