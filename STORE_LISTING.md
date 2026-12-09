@@ -7,7 +7,9 @@ Daraz Expense Tracker
 See what you've really spent on Daraz, with delivery and vouchers. Reads your own orders; everything stays in your browser.
 
 ## Category
-Productivity (alternative: Shopping)
+Productivity
+
+_(Shopping also fits; Productivity is where expense and budgeting tools are usually found.)_
 
 ## Detailed description
 
@@ -17,12 +19,14 @@ How much have you really spent on Daraz? Daraz Expense Tracker adds it up for yo
 1. Open My Orders on Daraz (Nepal, Pakistan, Bangladesh or Sri Lanka).
 2. Click the extension and press Scan.
 3. Watch it read your orders one by one, then open the full report.
+4. Come back any time and press Update: it reads only new orders and ones that could still change.
 
 **What you get**
 • Your total spend, with item prices, delivery fees and vouchers broken out
 • Month-by-month bars and filters: this month, 3 months, this year, all time, or any dates
 • Every product with its photo, sorted the same way as your Daraz order list
 • Cancelled, refunded, returned and undelivered items kept out of your total, and listed with the reason
+• Quick updates, and your past reports kept so you can look back
 • Export to Excel, CSV or PDF
 
 **Private by design**
@@ -55,6 +59,10 @@ No. All code is bundled with the extension.
 - Screenshot, 1280×800: `store-assets/screenshot-1280x800.png` (sample data, not real orders)
 - Small promo tile, 440×280: `store-assets/promo-small-440x280.png`
 - Icon, 128×128: `public/icon/128.png`
+
+## Previewing the listing
+- **Rough local mock-up:** `npm run store-preview`, then open `store-assets/listing-preview.html` in Chrome. Built from this file, so edit here and re-run.
+- **The real page, privately:** upload to the developer dashboard and set **Distribution → Visibility** to **Unlisted** (anyone with the link) or **Private** (only testers you add). It goes through review first; switch to **Public** when ready.
 
 ## Releasing a version
 1. Update `version` in `package.json` and add a section to `CHANGELOG.md`.

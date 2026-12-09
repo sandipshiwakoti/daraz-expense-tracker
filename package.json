@@ -24,7 +24,8 @@
     "test": "vitest run",
     "postinstall": "wxt prepare && node scripts/copy-flags.mjs",
     "flags": "node scripts/copy-flags.mjs",
-    "store-assets": "node scripts/store-assets/make.mjs"
+    "store-assets": "node scripts/store-assets/make.mjs",
+    "store-preview": "node scripts/store-assets/preview.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

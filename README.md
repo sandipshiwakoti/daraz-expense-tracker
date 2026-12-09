@@ -146,6 +146,7 @@ npm run zip      # zip for a GitHub release or the Chrome Web Store
 npm test         # spend rules, status cases, report maths, parser, history, security and release checks
 npm run compile  # type-check
 npm run store-assets  # store screenshot and promo tile, from the real pages with sample data
+npm run store-preview # local mock-up of the store listing: store-assets/listing-preview.html
 ```
 
 Releasing: bump the version, update [CHANGELOG.md](CHANGELOG.md), then push a tag like `v1.0.1`. GitHub Actions builds the zip and attaches it to a release. Store submission steps are in [STORE_LISTING.md](STORE_LISTING.md).
