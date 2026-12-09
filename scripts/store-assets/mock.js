@@ -41,7 +41,7 @@
     const n = k % 4 === 0 ? 2 : 1;
     for (let j = 0; j < n; j++) {
       const [name, price, color] = products[(k * 5 + j * 3) % products.length];
-      const status = k === 2 ? 'cancelled' : k === 6 && j === 0 ? 'refunded' : 'delivered';
+      const status = k === 1 ? 'refund pending' : k === 2 ? 'cancelled' : k === 4 && j === 1 ? 'in progress' : k === 6 && j === 0 ? 'refunded' : 'delivered';
       const counted = status === 'delivered';
       const delivery = counted ? 9000 + (k % 3) * 2000 : 0;
       const voucher = counted && k % 3 ? 15000 : 0;

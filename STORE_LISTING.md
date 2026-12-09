@@ -56,9 +56,20 @@ No. All code is bundled with the extension.
 - Privacy policy URL: https://github.com/sandipshiwakoti/daraz-expense-tracker/blob/main/PRIVACY.md
 
 ## Store images (in `store-assets/`, made by `npm run store-assets`)
-- Screenshot, 1280×800: `store-assets/screenshot-1280x800.png` (sample data, not real orders)
-- Small promo tile, 440×280: `store-assets/promo-small-440x280.png`
-- Icon, 128×128: `public/icon/128.png`
+All from the real extension pages, filled with made-up sample orders. Upload the screenshots in this order:
+
+| File | Size | Slot |
+|---|---|---|
+| `screenshot-1-overview.png` | 1280×800 | Screenshot 1: what it is |
+| `screenshot-2-breakdown.png` | 1280×800 | Screenshot 2: items, delivery, vouchers |
+| `screenshot-3-honest.png` | 1280×800 | Screenshot 3: cancelled/refunded kept out, with reasons |
+| `screenshot-4-update.png` | 1280×800 | Screenshot 4: Update and past reports |
+| `screenshot-5-private.png` | 1280×800 | Screenshot 5: privacy |
+| `promo-small-440x280.png` | 440×280 | Small promo tile (required) |
+| `marquee-1400x560.png` | 1400×560 | Marquee promo tile (optional; used if featured) |
+| `public/icon/128.png` | 128×128 | Store icon |
+
+Banner wording lives in `scripts/store-assets/slides.mjs`.
 
 ## Previewing the listing
 - **Rough local mock-up:** `npm run store-preview`, then open `store-assets/listing-preview.html` in Chrome. Built from this file, so edit here and re-run.

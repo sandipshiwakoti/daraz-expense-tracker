@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { marquee, slideHtml, slides } from './slides.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -24,10 +25,11 @@ if (!chrome) throw new Error('Chrome not found; set CHROME=/path/to/chrome');
 execSync('npm run build --silent', { cwd: root, stdio: 'ignore' });
 const site = mkdtempSync(join(tmpdir(), 'det-store-'));
 cpSync(join(root, 'dist/chrome-mv3'), site, { recursive: true });
-for (const f of ['mock.js', 'frame.html', 'tile.html']) cpSync(join(here, f), join(site, f));
+for (const f of ['mock.js', 'tile.html']) cpSync(join(here, f), join(site, f));
+mkdirSync(join(site, 'shots'), { recursive: true });
 
 // Start each page's app only after the sample report is in its database.
-for (const page of ['sidepanel.html', 'popup.html']) {
+for (const page of ['sidepanel.html', 'popup.html', 'privacy.html']) {
   const file = join(site, page);
   let html = readFileSync(file, 'utf8');
   const tag = /<script type="module" crossorigin src="([^"]+)"><\/script>/.exec(html);
@@ -52,31 +54,68 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 try {
-  const capture = async (page, size, file, ready) => {
+  /** Opens a page at 2× for sharp captures and waits until it has drawn. */
+  const open = async (page, width, height, ready) => {
     const tab = await browser.newPage();
-    await tab.setViewport({ ...size, deviceScaleFactor: 2 });
+    await tab.setViewport({ width, height, deviceScaleFactor: 2 });
     await tab.goto(`${base}/${page}`, { waitUntil: 'networkidle0' });
     if (ready) await tab.waitForSelector(ready, { timeout: 15000 });
     await tab.evaluate(() => document.fonts.ready);
-    await new Promise((r) => setTimeout(r, 400));
-    await tab.screenshot({ path: file });
-    await tab.close();
+    await new Promise((r) => setTimeout(r, 300));
+    return tab;
   };
-  // The panels at 2× for sharpness, then the store-sized compositions at 1×.
-  await capture('sidepanel.html', { width: 400, height: 800 }, join(site, 'panel.png'), '.summary');
-  await capture('popup.html', { width: 360, height: 620 }, join(site, 'popup.png'), '.card');
+  const shot = (name) => join(site, 'shots', name);
+
+  // The product, captured from the real pages with sample data.
+  let tab = await open('sidepanel.html', 400, 800, '.summary');
+  await tab.screenshot({ path: shot('panel.png') });
+  await (await tab.$('.summary')).screenshot({ path: shot('summary.png') });
+  await tab.close();
+
+  tab = await open('sidepanel.html', 400, 1000, '.summary');
+  await tab.click('.excl-switch');
+  await new Promise((r) => setTimeout(r, 300));
+  // Crop at the end of a whole row, so no product is cut in half.
+  const clip = await tab.evaluate(() => {
+    const card = document.querySelector('.products').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.list .row')];
+    const last = rows[Math.min(6, rows.length - 1)].getBoundingClientRect();
+    return { x: card.x, y: card.y, width: card.width, height: last.bottom - card.y - 1 };
+  });
+  await tab.screenshot({ path: shot('products-excluded.png'), clip });
+  await tab.close();
+
+  tab = await open('sidepanel.html', 400, 800, '.summary');
+  await tab.click('.head-info .text-link');
+  await tab.waitForSelector('.history-list');
+  await new Promise((r) => setTimeout(r, 300));
+  await tab.screenshot({ path: shot('history.png') });
+  await tab.close();
+
+  tab = await open('popup.html', 360, 620, '.card');
+  await tab.screenshot({ path: shot('popup.png') });
+  await tab.close();
+
+  tab = await open('privacy.html', 720, 900, '.doc');
+  await tab.screenshot({ path: shot('privacy.png') });
+  await tab.close();
+
+  // The banners, at the store's exact sizes.
   mkdirSync(out, { recursive: true });
-  const store = async (page, width, height, file) => {
-    const tab = await browser.newPage();
-    await tab.setViewport({ width, height, deviceScaleFactor: 1 });
-    await tab.goto(`${base}/${page}`, { waitUntil: 'networkidle0' });
-    await tab.evaluate(() => document.fonts.ready);
-    await tab.screenshot({ path: join(out, file) });
-    await tab.close();
+  const render = async (html, width, height, file) => {
+    const name = `banner-${file}.html`;
+    writeFileSync(join(site, name), html);
+    const t = await browser.newPage();
+    await t.setViewport({ width, height, deviceScaleFactor: 1 });
+    await t.goto(`${base}/${name}`, { waitUntil: 'networkidle0' });
+    await t.evaluate(() => document.fonts.ready);
+    await t.screenshot({ path: join(out, file) });
+    await t.close();
   };
-  await store('frame.html', 1280, 800, 'screenshot-1280x800.png');
-  await store('tile.html', 440, 280, 'promo-small-440x280.png');
-  console.log('store-assets: screenshot-1280x800.png, promo-small-440x280.png');
+  for (const s of slides) await render(slideHtml(s), 1280, 800, s.file);
+  await render(slideHtml(marquee, 1400, 560), 1400, 560, marquee.file);
+  await render(readFileSync(join(site, 'tile.html'), 'utf8'), 440, 280, 'promo-small-440x280.png');
+  console.log(`store-assets: ${[...slides.map((s) => s.file), marquee.file, 'promo-small-440x280.png'].join(', ')}`);
 } finally {
   await browser.close();
   server.close();

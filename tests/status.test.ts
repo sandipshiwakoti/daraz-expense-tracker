@@ -59,6 +59,12 @@ describe('every Daraz status case', () => {
     expect(s.counted).toBe(counted);
   });
 
+  it('every status the scanner saves reads back as itself', () => {
+    const keys = ['delivered', 'partially refunded', 'refunded', 'returned', 'refund pending', 'cancelled', 'cancellation pending', 'delivery failed', 'unpaid', 'in progress'] as const;
+    for (const key of keys) expect(classifyStatus(key).key, key).toBe(key);
+    expect(classifyStatus('in progress').reason).toBe('Not delivered yet');
+  });
+
   it('gives every left-out item a reason', () => {
     expect(classifyStatus('Refund pending').reason).toBe('Refund in progress');
     expect(classifyStatus('Shipped').reason).toBe('Not delivered yet');

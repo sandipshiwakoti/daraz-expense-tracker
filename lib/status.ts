@@ -66,7 +66,7 @@ const RULES: [StatusKey, RegExp][] = [
   ],
   [
     'in progress',
-    /\b(?:shipped|shipping|processing|packed|packing|pending|to\s+ship|to\s+receive|ready\s+(?:to\s+ship|for\s+pickup|for\s+collection)|out\s+for\s+delivery|in\s+transit|confirmed|pre-?order|handed\s+(?:over\s+)?to\s+(?:courier|logistics))\b/i
+    /\b(?:in\s+progress|shipped|shipping|processing|packed|packing|pending|to\s+ship|to\s+receive|ready\s+(?:to\s+ship|for\s+pickup|for\s+collection)|out\s+for\s+delivery|in\s+transit|confirmed|pre-?order|handed\s+(?:over\s+)?to\s+(?:courier|logistics))\b/i
   ]
 ];
 

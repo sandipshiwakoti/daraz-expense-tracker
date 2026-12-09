@@ -7,7 +7,7 @@
  *
  *   npm run store-preview
  */
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,6 +44,8 @@ function render(md) {
     })
     .join('\n');
 }
+
+const shots = readdirSync(join(root, 'store-assets')).filter((f) => /^screenshot-\d.*\.png$/.test(f)).sort();
 
 const zip = join(root, `dist/daraz-expense-tracker-${pkg.version}-chrome.zip`);
 let size = '';
@@ -94,7 +96,7 @@ const html = `<!doctype html>
     </div>
     <button class="add" type="button">Add to Chrome</button>
   </div>
-  <div class="shots"><img src="screenshot-1280x800.png" alt="Screenshot" /></div>
+  <div class="shots">${shots.map((f) => `<img src="${f}" alt="" />`).join('')}</div>
   <div class="cols">
     <section>
       <h2>Overview</h2>
