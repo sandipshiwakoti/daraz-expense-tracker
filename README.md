@@ -143,11 +143,12 @@ npm install      # also copies country flags into public/flags
 npm run dev      # opens Chrome with the extension loaded and hot reload
 npm run build    # production build in dist/chrome-mv3 (Load unpacked from chrome://extensions)
 npm run zip      # zip for a GitHub release or the Chrome Web Store
-npm test         # spend rules, status cases, report maths, parser, history, security checks
+npm test         # spend rules, status cases, report maths, parser, history, security and release checks
 npm run compile  # type-check
+npm run store-assets  # store screenshot and promo tile, from the real pages with sample data
 ```
 
-Before a release: set `MAX_LIST_PAGES` in `lib/config.ts` to `Infinity`, run `npm test`, and see [STORE_LISTING.md](STORE_LISTING.md).
+Releasing: bump the version, update [CHANGELOG.md](CHANGELOG.md), then push a tag like `v1.0.1`. GitHub Actions builds the zip and attaches it to a release. Store submission steps are in [STORE_LISTING.md](STORE_LISTING.md).
 
 ### Trust and security
 
@@ -198,4 +199,4 @@ The parser matches labels such as "Subtotal", "Shipping Fee", "Total" and "Place
 
 ---
 
-Licence and credits: country flags from [flag-icons](https://flagicons.lipis.dev) (MIT).
+Licence: [MIT](LICENSE). Country flags from [flag-icons](https://flagicons.lipis.dev) (MIT).

@@ -1,9 +1,21 @@
 {
   "name": "daraz-expense-tracker",
   "description": "See what you've really spent on Daraz, including delivery fees and vouchers.",
-  "private": true,
   "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
   "type": "module",
+  "homepage": "https://github.com/sandipshiwakoti/daraz-expense-tracker#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sandipshiwakoti/daraz-expense-tracker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sandipshiwakoti/daraz-expense-tracker/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "wxt",
     "build": "wxt build",
@@ -11,7 +23,8 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "postinstall": "wxt prepare && node scripts/copy-flags.mjs",
-    "flags": "node scripts/copy-flags.mjs"
+    "flags": "node scripts/copy-flags.mjs",
+    "store-assets": "node scripts/store-assets/make.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
@@ -27,6 +40,7 @@
     "fake-indexeddb": "^6.2.9",
     "flag-icons": "^7.2.3",
     "jsdom": "^29.1.1",
+    "puppeteer-core": "^26.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",

@@ -8,11 +8,11 @@ export const SCAN_HASH = "#det-scan-";
 export const PARSER_VERSION = 5;
 
 /**
- * TESTING ONLY: stop reading the order list after this many pages.
- * TODO before release: set to Infinity.
+ * Stop reading the order list after this many pages. Infinity for release;
+ * set a small number while testing (tests/release.test.ts fails until it's
+ * Infinity again, so a test value can't ship).
  */
-// export const MAX_LIST_PAGES = Infinity;
-export const MAX_LIST_PAGES = 2;
+export const MAX_LIST_PAGES = Infinity;
 
 /** Pause between detail pages, in ms (plan: 2–3 seconds apart). */
 export const READ_GAP = { min: 2000, max: 3000 };

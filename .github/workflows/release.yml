@@ -1,0 +1,35 @@
+# Pushing a tag like v1.0.0 builds the extension, checks the tag matches the
+# version in package.json, and attaches the zip to a GitHub Release. The same
+# zip is what you upload to the Chrome Web Store.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag matches package.json version
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json ($VERSION)"; exit 1
+          fi
+      - run: npm run compile
+      - run: npm test
+      - run: npm run zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*-chrome.zip
+          generate_release_notes: true

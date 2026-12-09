@@ -49,12 +49,26 @@ No. All code is bundled with the extension.
 ## Data usage (privacy practices tab)
 - Data collected: **none sent off the device.** Purchase history (product names, prices, dates, order numbers) is read and stored locally only, to show the user's own report.
 - Not sold to third parties. Not used or transferred for purposes unrelated to the single purpose. Not used for creditworthiness or lending.
-- Privacy policy URL: host `PRIVACY.md` (for example on the repository or GitHub Pages) and link it here.
+- Privacy policy URL: https://github.com/sandipshiwakoti/daraz-expense-tracker/blob/main/PRIVACY.md
 
-## Before submitting
-- [ ] Set `SOURCE_CODE_URL` in `lib/config.ts` to the public repository
-- [ ] `MAX_LIST_PAGES` in `lib/config.ts` is `Infinity`
-- [ ] `npm test` passes (includes the security checks)
-- [ ] Screenshots: popup, scan in progress (with "Pages this scan opened" expanded), side panel report, privacy page
-- [ ] Privacy policy hosted and linked
-- [ ] Trademark: the listing says "Not affiliated with or endorsed by Daraz"; consider "Expense Tracker for Daraz" if the store questions the name (PLAN.md risk table)
+## Store images (in `store-assets/`, made by `npm run store-assets`)
+- Screenshot, 1280×800: `store-assets/screenshot-1280x800.png` (sample data, not real orders)
+- Small promo tile, 440×280: `store-assets/promo-small-440x280.png`
+- Icon, 128×128: `public/icon/128.png`
+
+## Releasing a version
+1. Update `version` in `package.json` and add a section to `CHANGELOG.md`.
+2. `npm test` (includes the security and release checks) and `npm run compile`.
+3. Commit, then tag and push: `git tag v1.0.0 && git push && git push --tags`.
+4. GitHub Actions (`.github/workflows/release.yml`) builds the zip and attaches it to a GitHub Release.
+5. Upload that same zip (`daraz-expense-tracker-<version>-chrome.zip`) in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole).
+
+## Before the first submission
+- [x] `SOURCE_CODE_URL` points to the public repository
+- [x] `MAX_LIST_PAGES` is `Infinity` (tests/release.test.ts checks this)
+- [x] Licence (MIT), privacy policy, security policy, changelog
+- [x] Screenshot and promo tile
+- [x] Store zip builds with no source maps, tests or source files (387 KB)
+- [ ] Push the repository so PRIVACY.md is reachable at the URL above
+- [ ] Register a Chrome Web Store developer account (one-time USD 5 fee) and fill in this listing
+- [ ] Trademark: the listing says "Not affiliated with or endorsed by Daraz"; if the store questions the name, rename to "Expense Tracker for Daraz" (PLAN.md risk table)
