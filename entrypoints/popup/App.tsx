@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { Brand, Mark } from '@/components/icons';
+import { scanRunning, send, useOrdersTab, useReport } from '@/components/useReport';
+import { capitalize, whenText } from '@/lib/format';
+import { rs } from '@/lib/money';
+import { countText, last12Months, paidOf } from '@/lib/report';
+
+export function App() {
+  const { loading, items, scan, lastScanAt } = useReport();
+  const [note, setNote] = useState('');
+  const ordersTab = useOrdersTab();
+
+  const startScan = async () => {
+    await send({ type: 'scan:start' });
+    window.close();
+  };
+
+  const openReport = async () => {
+    try {
+      const win = await chrome.windows.getCurrent();
+      await chrome.sidePanel.open({ windowId: win.id! });
+      window.close();
+    } catch {
+      setNote('Click the extension icon to see your report.');
+    }
+  };
+
+  if (loading) return <main className="popup" aria-busy="true" />;
+
+  const running = scanRunning(scan);
+  const reportButton = <button className="btn btn-primary push" onClick={openReport}>Open full report</button>;
+  const canScan = ordersTab.onOrders && !running;
+  const scanButton = (label: string) => (
+    <button className="btn btn-secondary" onClick={startScan} disabled={!canScan} aria-describedby="scan-hint">
+      {running ? 'Scanning…' : label}
+    </button>
+  );
+  // Scanning works only on My Orders: say so, with a way to get there.
+  const scanHint = (idle: string) =>
+    note ? (
+      <p className="hint" id="scan-hint" role="status">{note}</p>
+    ) : running ? (
+      <p className="hint" id="scan-hint" role="status">A scan is running in your Daraz tab.</p>
+    ) : ordersTab.ready && !ordersTab.onOrders ? (
+      <div className="guide" id="scan-hint">
+        <span>Go to <strong>My Orders</strong> on Daraz, then open this again to scan.</span>
+      </div>
+    ) : (
+      <p className="hint" id="scan-hint">{idle}</p>
+    );
+
+  if (!items.length) {
+    return (
+      <main className="popup">
+        <Brand />
+        <div className="hero"><Mark size={120} hero /></div>
+        <h1 className="title">See what you've really spent on Daraz</h1>
+        <p className="lead">Reads each order's details, including delivery fees and vouchers. Everything stays in your browser.</p>
+        {reportButton}
+        {scanButton('Scan my orders')}
+        {scanHint('Reads every order on this page and the ones after it.')}
+      </main>
+    );
+  }
+
+  const months = last12Months(items);
+  const max = Math.max(1, ...months.map((m) => m.total));
+
+  return (
+    <main className="popup">
+      <Brand />
+      <section className="card" aria-label="Spending summary">
+        <div className="muted small">Spent on Daraz</div>
+        <div className="num total">{rs(paidOf(items))}</div>
+        <div className="muted small">{countText(items)}</div>
+        <div className="bars" role="img" aria-label={'Last 12 months: ' + months.map((m) => `${m.name} ${rs(m.total)}`).join(', ')}>
+          {months.map((m) => (
+            <div key={m.start} title={`${m.name}: ${rs(m.total)}`} style={{ height: Math.max(2, Math.round((m.total / max) * 44)), background: m.current ? 'var(--orange)' : 'var(--ink)' }} />
+          ))}
+        </div>
+      </section>
+      <div className="row divided"><span>This month</span><strong>{rs(months[11].total)}</strong></div>
+      <div className="row">
+        <span>Last scan</span>
+        <span className="text-2">{lastScanAt ? capitalize(whenText(lastScanAt)) : '–'}</span>
+      </div>
+      {reportButton}
+      {scanButton('Rescan')}
+      {scanHint('Rescan reads every order again and replaces this report when done.')}
+    </main>
+  );
+}

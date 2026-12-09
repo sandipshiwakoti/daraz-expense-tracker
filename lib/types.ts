@@ -1,0 +1,73 @@
+import type { Paisa } from './money';
+
+export interface Order {
+  orderNo: string;
+  /** 'YYYY-MM-DD' */
+  placedAt: string;
+  status: string;
+  /** Sum of item prices at checkout, kept items and left-out items alike. */
+  subtotal: Paisa;
+  deliveryFee: Paisa;
+  /** Vouchers, promotions and coins together, as a positive number. */
+  voucher: Paisa;
+  /** What Daraz says was paid for the order. */
+  paidTotal: Paisa;
+  itemCount: number;
+  scannedAt: number;
+  /** False when the page's own total didn't match our sum and we adjusted the voucher. */
+  totalsMatched: boolean;
+  /** PARSER_VERSION that read this order. */
+  parser?: number;
+  /** Position in Daraz's own order list (0 = top) at the last scan. */
+  listPos?: number;
+}
+
+export interface Item {
+  /** `${orderNo}-${index}` */
+  id: string;
+  orderNo: string;
+  placedAt: string;
+  name: string;
+  variant: string;
+  qty: number;
+  unitPrice: Paisa;
+  deliveryShare: Paisa;
+  voucherShare: Paisa;
+  /** unitPrice × qty + deliveryShare − voucherShare; 0 for left-out items. */
+  paid: Paisa;
+  status: string;
+  imageUrl: string;
+  /** Copied from its order, for sorting like Daraz's list. */
+  listPos?: number;
+}
+
+export interface ScanState {
+  id: 'current';
+  orderQueue: string[];
+  /** Every order number in Daraz's list order, from the last list read. */
+  listOrder?: string[];
+  position: number;
+  startedAt: number;
+  finishedAt: number | null;
+}
+
+/** What the parser pulls out of one order detail page. */
+export interface ParsedItem {
+  name: string;
+  variant: string;
+  qty: number;
+  unitPrice: Paisa;
+  status: string;
+  imageUrl: string;
+}
+
+export interface ParsedOrder {
+  orderNo: string;
+  placedAt: string;
+  status: string;
+  subtotal: Paisa | null;
+  deliveryFee: Paisa;
+  voucher: Paisa;
+  paidTotal: Paisa | null;
+  items: ParsedItem[];
+}

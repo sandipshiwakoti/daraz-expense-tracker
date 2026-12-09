@@ -1,0 +1,46 @@
+/* Tokens from the design canvas. Used by the popup and side panel. */
+@font-face { font-family: 'DET Figtree'; src: url('/fonts/Figtree.woff2') format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'DET Unbounded'; src: url('/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: 'DET Bricolage'; src: url('/fonts/Bricolage-Grotesque.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+
+:root {
+  --ground: #E9EAE4;
+  --paper: #F7F7F4;
+  --white: #FFFFFF;
+  --ink: #16171C;
+  --text-2: #45484F;
+  --muted: #5A5D68;
+  --border: #D9DBD3;
+  --line: #E2E3DC;
+  --tile-border: #C9CBC2;
+  --chip: #E4E5DE;
+  --control-border: #8C8F97;
+  --bar-off: #D9DBD3;
+  --orange: #FF5B14;
+  --green: #1C7A4F;
+  --focus: #2E62D9;
+  --font-text: 'DET Figtree', system-ui, sans-serif;
+  --font-num: 'DET Unbounded', system-ui, sans-serif;
+  --font-logo: 'DET Bricolage', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-text); font-variant-numeric: tabular-nums; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-tile { flex: none; border-radius: 9px; background: var(--white); border: 1px solid var(--tile-border); display: flex; align-items: center; justify-content: center; }
+.brand-name { font-family: var(--font-logo); font-weight: 800; font-size: 20px; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+
+.btn { display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 18px; border-radius: 12px; font-weight: 600; font-size: 15px; text-decoration: none; border: 0; }
+.btn-primary { background: var(--ink); color: var(--white); }
+.btn-secondary { height: 44px; background: transparent; border: 1.5px solid var(--control-border); color: var(--ink); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+
+.num { font-family: var(--font-num); font-weight: 700; }
+.muted { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

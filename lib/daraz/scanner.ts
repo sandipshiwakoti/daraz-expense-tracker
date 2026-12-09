@@ -1,0 +1,578 @@
+/**
+ * Scan engine. Runs in the content script on my.daraz.com.np, because that is
+ * the only place Daraz pages can be read with the user's session and parsed
+ * with a DOM (service workers have no DOMParser). Storage goes through the
+ * background, which owns IndexedDB.
+ */
+import { DARAZ, MAX_LIST_PAGES, READ_GAP } from '../config';
+import type { ReportData, SavedOrder } from '../messages';
+import { send } from '../messages';
+import { isCounted } from '../spend';
+import type { Item, ParsedOrder } from '../types';
+import { capturedPayloads, idsSince, netMark, payloadShapes, productsFromPayloads, startNetCapture } from './net';
+import { describePage, describePager, detectBlock, findNextPage, isPlaceholder, listIsEmpty, orderIdsInScripts, parseOrderDetail, parseOrderList, reconcilePrices, type Block } from './parser';
+
+export type NeedKind = 'captcha' | 'login' | 'network' | 'blocked';
+
+export interface Tick {
+  orderNo: string;
+  paid: number | null;
+  month: number | null;
+}
+
+export interface ScanView {
+  phase: 'prep' | 'reading' | 'done' | 'needs' | 'stopped';
+  total: number;
+  /** 0-based index of the order being read. */
+  index: number;
+  /** The order just read: all its items (counted or not), and what counted. */
+  current: { placedAt: string; items: Item[]; counted: number; deliveryFee: number; voucher: number; paid: number } | null;
+  /** Items read in this run, oldest read first. */
+  readItems: Item[];
+  ticks: Tick[];
+  etaMs: number | null;
+  need: { kind: NeedKind; orderIndex: number } | null;
+  /** Revealed: the Daraz page is unblurred for a check. */
+  revealed: boolean;
+  report: Item[];
+  /** What the last unreadable page looked like (no names or addresses). */
+  diagnostic: string | null;
+  /** Plain-language log of what the scan is doing, newest last. */
+  activity: string[];
+  /** The order being opened, from the list's own data: photos and names, before its page loads. */
+  preview: { name: string; imageUrl: string }[] | null;
+  /** While reading the order list: page number and orders found so far. */
+  listPage: number;
+  listFound: number;
+}
+
+class BlockError extends Error {
+  constructor(public kind: Exclude<Block, null> | 'blocked') {
+    super(kind);
+  }
+}
+class LoadError extends Error {}
+/** The user pressed Stop. */
+class StopError extends Error {}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** How long an order stays on the card "being scanned" before it prints. */
+const SCAN_SHOW_MS = 1200;
+const gap = () => sleep(READ_GAP.min + Math.random() * (READ_GAP.max - READ_GAP.min));
+
+export class Scanner {
+  private frame: HTMLIFrameElement;
+  private listeners = new Set<(v: ScanView) => void>();
+  private retryResolve: (() => void) | null = null;
+  private running = false;
+  private pagingNote: string | null = null;
+  private stopRequested = false;
+  view: ScanView = Scanner.blank();
+
+  static blank(): ScanView {
+    return { phase: 'prep', total: 0, index: 0, current: null, readItems: [], ticks: [], etaMs: null, need: null, revealed: false, report: [], diagnostic: null, activity: [], listPage: 0, listFound: 0, preview: null };
+  }
+
+  constructor() {
+    startNetCapture();
+    // Rendered fallback for pages whose data only appears after scripts run,
+    // and the surface the user completes a Daraz check on. Same origin, so readable.
+    this.frame = document.createElement('iframe');
+    this.frame.title = 'Daraz page being read';
+    this.frame.setAttribute('aria-hidden', 'true');
+    Object.assign(this.frame.style, {
+      position: 'fixed', inset: '0', width: '100vw', height: '100vh', border: '0',
+      zIndex: '2147483646', background: '#fff', opacity: '0', pointerEvents: 'none'
+    });
+    document.documentElement.appendChild(this.frame);
+  }
+
+  subscribe(fn: (v: ScanView) => void) {
+    this.listeners.add(fn);
+    fn(this.view);
+    return () => this.listeners.delete(fn);
+  }
+
+  private log(line: string) {
+    this.set({ activity: [...this.view.activity, line].slice(-8) });
+  }
+
+  private set(patch: Partial<ScanView>) {
+    this.view = { ...this.view, ...patch };
+    this.listeners.forEach((fn) => fn(this.view));
+  }
+
+  isRunning = () => this.running;
+
+  /** Stop button: finish the current step, keep what's read, and close. */
+  stop() {
+    if (this.running) this.stopRequested = true;
+    this.retryResolve?.();
+  }
+
+  private checkStop() {
+    if (this.stopRequested) throw new StopError('stopped');
+  }
+
+  /** Called from the "Show the check" button. */
+  reveal() {
+    this.set({ revealed: true });
+    Object.assign(this.frame.style, { opacity: '1', pointerEvents: 'auto' });
+  }
+
+  private hideFrame() {
+    Object.assign(this.frame.style, { opacity: '0', pointerEvents: 'none' });
+    if (this.view.revealed) this.set({ revealed: false });
+  }
+
+  /** Called from the "Retry order N" button. */
+  retry() {
+    if (this.retryResolve) this.retryResolve();
+    else void this.run(); // the order list itself failed: start again (resumes if a queue was saved)
+  }
+
+  destroy() {
+    this.frame.remove();
+  }
+
+  // ---------- Loading pages ----------
+
+  /** The hidden frame's page, or null while it's on another site or mid-navigation. */
+  private frameDocOrNull(): Document | null {
+    try {
+      return this.frame.contentDocument;
+    } catch {
+      return null;
+    }
+  }
+
+  private frameDoc(): Document {
+    const doc = this.frameDocOrNull();
+    if (!doc) throw new LoadError('frame not readable');
+    return doc;
+  }
+
+  /** Is the user really signed out? Asks Daraz directly instead of guessing from a page. */
+  private async signedOut(): Promise<boolean> {
+    try {
+      const res = await fetch(DARAZ.ordersUrl, { credentials: 'include' });
+      return /member\.daraz|\/login/i.test(res.url);
+    } catch {
+      return false;
+    }
+  }
+
+  private loadFrame(url: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => {
+        this.set({ diagnostic: JSON.stringify({ reason: 'Page did not finish loading in 30 s', url }, null, 2) });
+        reject(new LoadError('timeout'));
+      }, 30000);
+      this.frame.onload = () => {
+        clearTimeout(t);
+        resolve();
+      };
+      this.frame.src = url;
+    });
+  }
+
+  /** Waits until `ready(doc)` in the frame. A Daraz check pauses here until it's solved. */
+  private async waitInFrame<T>(ready: (doc: Document) => T | null, timeoutMs = 20000): Promise<T> {
+    const deadline = Date.now() + timeoutMs;
+    let checkedLogin = false;
+    for (;;) {
+      const doc = this.frameDocOrNull();
+      if (!doc) {
+        // On another site (or between pages). Only a real sign-out stops the scan.
+        if (!checkedLogin && Date.now() > deadline - timeoutMs + 3000) {
+          checkedLogin = true;
+          if (await this.signedOut()) throw new BlockError('login');
+        }
+        if (Date.now() > deadline) {
+          this.set({ diagnostic: JSON.stringify({ reason: 'The hidden page went to an address the extension cannot read', src: this.frame.src }, null, 2) });
+          throw new LoadError('frame not readable');
+        }
+        await sleep(500);
+        continue;
+      }
+      const block = detectBlock(doc, this.frame.contentWindow?.location.href || '');
+      if (block === 'login' && (await this.signedOut())) throw new BlockError('login');
+      if (block === 'captcha') {
+        await this.solveCheck();
+        continue;
+      }
+      this.checkStop();
+      const got = ready(doc);
+      if (got != null) return got;
+      if (Date.now() > deadline) {
+        this.diagnose(doc, this.frame.contentWindow?.location.href || this.frame.src, 'Page loaded but did not parse');
+        throw new LoadError('not ready');
+      }
+      await sleep(500);
+    }
+  }
+
+  /** Shows "Daraz wants to check it's you" and waits for the check to go away. */
+  private async solveCheck() {
+    this.set({ phase: 'needs', need: { kind: 'captcha', orderIndex: this.view.index } });
+    const deadline = Date.now() + 15 * 60000;
+    for (;;) {
+      await sleep(1000);
+      let doc: Document;
+      try {
+        doc = this.frameDoc();
+      } catch {
+        continue; // mid-navigation after the check
+      }
+      if (detectBlock(doc, this.frame.contentWindow?.location.href || '') !== 'captcha') break;
+      if (Date.now() > deadline) throw new LoadError('check not completed');
+    }
+    this.hideFrame();
+    this.set({ phase: this.view.total ? 'reading' : 'prep', need: null });
+  }
+
+  /** Detail page: try a plain fetch first, then the rendered page. */
+  private async loadDetail(orderNo: string) {
+    const url = DARAZ.detailUrl(orderNo);
+    let fetched: Document | null = null;
+    try {
+      const res = await fetch(url, { credentials: 'include' });
+      if (/member\.daraz|\/login/i.test(res.url)) throw new BlockError('login');
+      if (res.ok) {
+        fetched = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const block = detectBlock(fetched, res.url);
+        if (block === 'login') throw new BlockError('login');
+        if (!block) {
+          const parsed = parseOrderDetail(fetched, orderNo);
+          if (parsed && !isPlaceholder(parsed.items, orderNo)) return parsed;
+          if (parsed) {
+            // Totals came with the HTML, products didn't: render the page to get them.
+            try {
+              await this.loadFrame(url);
+              const rendered = await this.waitInFrame((doc) => {
+                const r = parseOrderDetail(doc, orderNo);
+                return r && !isPlaceholder(r.items, orderNo) ? r : null;
+              }, 12000);
+              return { ...parsed, items: rendered.items.length ? rendered.items : parsed.items };
+            } catch (err) {
+              if (err instanceof BlockError) throw err;
+            }
+            return this.withNetProducts(parsed);
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof BlockError) throw err;
+      // Network error: fall through to the frame, which reports its own failure.
+    }
+    const xfo = fetched?.querySelector('meta[http-equiv="X-Frame-Options" i]');
+    if (xfo && /deny/i.test(xfo.getAttribute('content') || '')) throw new BlockError('blocked');
+    await this.loadFrame(url);
+    const parsed = await this.waitInFrame((doc) => parseOrderDetail(doc, orderNo));
+    return isPlaceholder(parsed.items, orderNo) ? this.withNetProducts(parsed) : parsed;
+  }
+
+  /** Fills in products from Daraz's background order data when the page showed none. */
+  private withNetProducts(parsed: ParsedOrder): ParsedOrder {
+    const items = productsFromPayloads(parsed.orderNo);
+    if (!items.length) return parsed;
+    if (items.length === 1) items[0].unitPrice = Math.round((parsed.subtotal ?? 0) / items[0].qty);
+    else reconcilePrices(items, parsed.subtotal ?? 0);
+    return { ...parsed, items };
+  }
+
+  /**
+   * Every order number, in Daraz's list order. The list is loaded fresh in the
+   * hidden frame, so it always starts at page 1 whatever the visible tab
+   * shows. Daraz's list has no order numbers as text: they come from the
+   * responses the page receives, collected per page from the moment it loads.
+   */
+  private async collectOrderList(): Promise<string[]> {
+    this.log('Opening your order list');
+    let mark = netMark();
+    // The same list address the user is on (Daraz's own link), else the default.
+    const listUrl = DARAZ.isOrdersList(location.href) ? location.href.split('#')[0] : DARAZ.ordersUrl;
+    await this.loadFrame(listUrl);
+
+    // A page is read once responses stop adding orders for a moment.
+    const pageIds = (since: number, ms: number, firstPage = false) => {
+      let last = -1;
+      let changedAt = Date.now();
+      return this.waitInFrame((doc) => {
+        this.checkStop();
+        let ids = idsSince(since);
+        // Fallback for list pages that do show order numbers or embed them.
+        if (!ids.length && firstPage) {
+          ids = parseOrderList(doc);
+          for (const id of orderIdsInScripts(doc)) if (!ids.includes(id)) ids.push(id);
+        }
+        if (ids.length !== last) {
+          last = ids.length;
+          changedAt = Date.now();
+          return null;
+        }
+        const quiet = Date.now() - changedAt;
+        if (ids.length && quiet > 1500) return ids;
+        if (!ids.length && listIsEmpty(doc) && quiet > 3000) return ids;
+        return null;
+      }, ms);
+    };
+
+    const all: string[] = [];
+    const addFresh = (ids: string[]) => {
+      const fresh = ids.filter((id) => !all.includes(id));
+      all.push(...fresh);
+      return fresh;
+    };
+
+    let fresh = addFresh(orderByPage(await pageIds(mark, 30000, true), this.frameDoc()));
+    let pages = 1;
+    let stopReason = 'no next-page control found';
+    this.set({ listPage: 1, listFound: all.length });
+    this.log(`Page 1: found ${all.length} orders`);
+
+    while (fresh.length && pages < 500) {
+      if (pages >= MAX_LIST_PAGES) {
+        stopReason = `test limit of ${MAX_LIST_PAGES} pages`;
+        this.log(`Stopped after ${pages} pages (test limit)`);
+        break;
+      }
+      const doc = this.frameDoc();
+      const next = findNextPage(doc);
+      mark = netMark();
+      if (next) {
+        this.log(`Going to page ${pages + 1}`);
+        next.click();
+      } else scrollToEnd(doc);
+
+      let ids: string[] = [];
+      try {
+        ids = await pageIds(mark, next ? 20000 : 8000);
+      } catch (err) {
+        if (err instanceof BlockError || err instanceof StopError) throw err;
+      }
+      fresh = addFresh(orderByPage(ids, this.frameDoc()));
+      if (!fresh.length) {
+        if (next) stopReason = 'next page showed no new orders';
+        break;
+      }
+      pages++;
+      this.set({ listPage: pages, listFound: all.length });
+      this.log(`Page ${pages}: ${fresh.length} more orders (${all.length} so far)`);
+      await sleep(800);
+    }
+
+    if (pages === 1 && MAX_LIST_PAGES > 1) {
+      const info = { reason: `Only one page of orders read: ${stopReason}`, orders: all.length, pager: describePager(this.frameDoc()) };
+      console.warn('[Daraz Expense Tracker]', info);
+      this.pagingNote = JSON.stringify(info, null, 2);
+    } else this.pagingNote = null;
+    return all;
+  }
+
+  /** Records what a page looked like when it didn't parse, for the modal's "Copy details". */
+  private diagnose(doc: Document, url: string, reason: string) {
+    const info = { reason, ...describePage(doc, url), captured: capturedPayloads().length, capturedShapes: payloadShapes() };
+    console.warn('[Daraz Expense Tracker]', info);
+    this.set({ diagnostic: JSON.stringify(info, null, 2) });
+  }
+
+  // ---------- The run ----------
+
+  async run() {
+    if (this.running) return;
+    this.running = true;
+    this.pagingNote = null;
+    this.stopRequested = false;
+    this.set({ ...Scanner.blank() });
+    try {
+      // Every scan is a full, fresh scan: every order is read again, and the
+      // results replace the report only once all are read.
+      const start = 0;
+      const queue = await this.collectOrderList();
+      // Photos and names from the list's data, so each order shows while its page opens.
+      const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: p.imageUrl }))]));
+      await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: queue });
+      this.log(`Order list done: ${queue.length} orders to read`);
+
+      const ticks: Tick[] = queue.map((orderNo) => ({ orderNo, paid: null, month: null }));
+      this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start });
+
+      const began = Date.now();
+      const seen = new Set<string>();
+      for (let i = start; i < queue.length; i++) {
+        this.checkStop();
+        // 1. Opening: the card clears while the page loads.
+        const preview = previews.get(queue[i]);
+        this.set({ index: i, current: null, preview: preview?.length ? preview : null });
+        this.log(`Opening order ${i + 1}'s detail page`);
+        const parsed = await this.readWithRetry(queue[i], i);
+        // Two list entries can lead to the same order page: count it once.
+        const dup = seen.has(parsed.orderNo);
+        seen.add(parsed.orderNo);
+        const { items } = await send<SavedOrder>({ type: 'scan:saveOrder', parsed, position: i + 1, requestedNo: queue[i] });
+        if (dup) {
+          this.log(`Order ${i + 1} is the same as one already read; counted once`);
+          const ticksNow = this.view.ticks.slice();
+          ticksNow[i] = { orderNo: parsed.orderNo, paid: 0, month: Number(parsed.placedAt.slice(5, 7)) - 1 };
+          this.set({ ticks: ticksNow });
+          if (i < queue.length - 1) await gap();
+          continue;
+        }
+        const kept = items.filter((x) => isCounted(x.status));
+        const paid = kept.reduce((a, x) => a + x.paid, 0);
+        const ticksNow = this.view.ticks.slice();
+        ticksNow[i] = { orderNo: parsed.orderNo, paid, month: Number(parsed.placedAt.slice(5, 7)) - 1 };
+        const perOrder = (Date.now() - began) / (i - start + 1);
+        // 2. Scanning: the order shows on the card under the scan line.
+        this.set({
+          phase: 'reading',
+          current: { placedAt: parsed.placedAt, items, counted: kept.length, deliveryFee: kept.reduce((a, x) => a + x.deliveryShare, 0), voucher: kept.reduce((a, x) => a + x.voucherShare, 0), paid },
+          etaMs: perOrder * (queue.length - i - 1)
+        });
+        this.log(`Scanning order ${i + 1}`);
+        await sleep(SCAN_SHOW_MS);
+        this.checkStop();
+        // 3. Printed: its lines go onto the receipt and its bar fills in.
+        this.set({ readItems: [...this.view.readItems, ...kept], ticks: ticksNow });
+        if (i < queue.length - 1) await sleep(Math.max(0, READ_GAP.min - SCAN_SHOW_MS + Math.random() * (READ_GAP.max - READ_GAP.min)));
+        this.checkStop();
+      }
+
+      await send({ type: 'scan:finish' });
+      const { items: report } = await send<ReportData>({ type: 'report:get' });
+      this.hideFrame();
+      this.set({ phase: 'done', report, need: null, diagnostic: this.pagingNote });
+    } catch (err) {
+      if (err instanceof StopError) {
+        // Stopped: throw away this scan's results; the report stays as it was.
+        await send({ type: 'scan:discard' }).catch(() => {});
+        this.hideFrame();
+        this.frame.src = 'about:blank';
+        this.set({ phase: 'stopped', need: null });
+        return;
+      }
+      const kind: NeedKind = err instanceof BlockError ? err.kind : 'network';
+      this.hideFrame();
+      this.set({ phase: 'needs', need: { kind, orderIndex: this.view.index } });
+      if (!(err instanceof BlockError) && !(err instanceof LoadError)) {
+        console.error('[Daraz Expense Tracker]', err);
+        this.set({ diagnostic: String((err as Error)?.stack || err) });
+      }
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** A failed page waits on "Retry order N" instead of skipping the order. */
+  private async readWithRetry(orderNo: string, index: number) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.loadDetail(orderNo);
+      } catch (err) {
+        if (err instanceof BlockError || err instanceof StopError) throw err;
+        if (attempt === 0) {
+          await sleep(3000);
+          continue;
+        }
+        this.set({ phase: 'needs', need: { kind: 'network', orderIndex: index } });
+        await new Promise<void>((r) => (this.retryResolve = r));
+        this.retryResolve = null;
+        this.checkStop();
+        this.set({ phase: 'reading', need: null });
+      }
+    }
+  }
+}
+
+/** Scrolls the page and its biggest scrolling box to the bottom. */
+function scrollToEnd(doc: Document) {
+  const win = doc.defaultView!;
+  win.scrollTo(0, doc.documentElement.scrollHeight);
+  let biggest: Element | null = null;
+  let size = 0;
+  for (const el of Array.from(doc.querySelectorAll('div, main, section, ul'))) {
+    if (el.scrollHeight > el.clientHeight + 50 && el.clientHeight > 200) {
+      const st = win.getComputedStyle(el).overflowY;
+      if ((st === 'auto' || st === 'scroll') && el.scrollHeight > size) {
+        biggest = el;
+        size = el.scrollHeight;
+      }
+    }
+  }
+  biggest?.scrollTo(0, biggest.scrollHeight);
+  win.dispatchEvent(new Event('scroll'));
+}
+
+/** "…/p/abc123.jpg_200x200q80.jpg_.webp" → "abc123", to match one photo across sizes. */
+function photoKey(url: string): string {
+  const last = (url.split('?')[0].split('/').pop() || '').toLowerCase();
+  const m = /^(.+?)\.(?:jpe?g|png|webp|gif)/.exec(last);
+  return m ? m[1] : last;
+}
+
+const norm = (t: string) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * Sorts a list page's order numbers into the order the cards appear on
+ * screen. The cards show no order numbers, so each order's products (from
+ * Daraz's data) are matched to the cards by photo or name; the first card
+ * that matches gives the order its place. Unmatched orders keep their place
+ * after the matched ones.
+ */
+export function orderByPage(ids: string[], doc: Document): string[] {
+  if (ids.length < 2 || !doc.body) return ids;
+  const marks: { kind: 'photo' | 'text'; value: string }[] = [];
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.nodeType === 1) {
+      const el = n as Element;
+      if (el.tagName === 'IMG') {
+        const src = el.getAttribute('src') || el.getAttribute('data-src') || '';
+        if (src && !src.startsWith('data:')) marks.push({ kind: 'photo', value: photoKey(src) });
+      }
+    } else {
+      const t = norm(n.textContent || '');
+      if (t.length >= 8) marks.push({ kind: 'text', value: t });
+    }
+  }
+
+  // Where each order's products appear: by photo when possible (one per card),
+  // else by name.
+  const candidates = (id: string): number[] => {
+    const byPhoto: number[] = [];
+    const byName: number[] = [];
+    for (const p of productsFromPayloads(id)) {
+      const key = p.imageUrl ? photoKey(p.imageUrl) : '';
+      const name = norm(p.name).slice(0, 40);
+      marks.forEach((m, i) => {
+        if (m.kind === 'photo' && key && m.value === key) byPhoto.push(i);
+        else if (m.kind === 'text' && name.length >= 8 && (m.value.startsWith(name) || (m.value.length >= 15 && name.startsWith(m.value)))) byName.push(i);
+      });
+    }
+    return (byPhoto.length ? byPhoto : byName).sort((x, y) => x - y);
+  };
+
+  // Each order claims its own card, so a product bought twice lands on both
+  // of its cards rather than the first one twice.
+  const pending = ids.map((id, i) => ({ id, i, cands: candidates(id), at: Infinity }));
+  if (pending.every((r) => !r.cands.length)) return ids;
+  const claimed = new Set<number>();
+  const open = pending.filter((r) => r.cands.length);
+  while (open.length) {
+    let pick = -1;
+    let pickAt = Infinity;
+    open.forEach((r, k) => {
+      const at = r.cands.find((c) => !claimed.has(c));
+      if (at != null && at < pickAt) {
+        pick = k;
+        pickAt = at;
+      }
+    });
+    if (pick < 0) break;
+    const r = open.splice(pick, 1)[0];
+    r.at = pickAt;
+    claimed.add(pickAt);
+  }
+  return pending.sort((a, b) => (a.at === b.at ? a.i - b.i : a.at - b.at)).map((r) => r.id);
+}

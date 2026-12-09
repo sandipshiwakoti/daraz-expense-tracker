@@ -1,0 +1,77 @@
+html, body, #root { height: 100%; }
+.panel { height: 100vh; display: flex; flex-direction: column; }
+.grow { flex: 1; min-width: 0; }
+.small { font-size: 13px; }
+.xs { font-size: 12px; }
+.between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.green { color: var(--green); }
+
+.top { padding: 10px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.icon-btn { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 1px solid var(--control-border); background: transparent; display: flex; align-items: center; justify-content: center; }
+.btn-sm { height: 44px; padding: 0 14px; border-radius: 10px; font-size: 14px; }
+
+.periods { margin: 12px 0 0; padding: 0 16px 2px; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.periods::-webkit-scrollbar { display: none; }
+.periods button { flex: none; height: 36px; padding: 0 14px; border-radius: 20px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.periods button.on { background: var(--ink); color: var(--white); }
+
+.range { margin: 10px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.range label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.range input { height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--white); color: var(--ink); font-size: 14px; }
+
+.menu-wrap { position: relative; }
+.icon-btn:disabled { opacity: .5; cursor: default; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 200px; padding: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(22, 23, 28, .16); display: flex; flex-direction: column; }
+.menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; font-size: 14px; }
+.menu button span { font-size: 12px; color: var(--muted); }
+.menu button:hover, .menu button:focus-visible { background: var(--paper); }
+
+.summary { margin: 12px 16px 0; background: var(--white); border-radius: 16px; padding: 16px; }
+.big { margin-top: 2px; font-size: 30px; }
+.split { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.split .label { font-size: 12px; color: var(--muted); }
+.split .green .label, .split .green.label { color: var(--green); }
+.split .val { margin-top: 2px; font-size: 14px; font-weight: 600; }
+.month-bars { margin-top: 14px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; }
+.month-bars > div { height: 66px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.month-bars > div > div { width: 100%; border-radius: 3px 3px 0 0; }
+.month-bars span { font-size: 10px; color: var(--muted); }
+
+.products { margin: 12px 16px 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--white); border-radius: 16px; padding: 14px 0 4px; }
+.list-head { margin: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.list-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.seg { display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-weight: 500; font-size: 13px; }
+.seg button.on { background: var(--white); box-shadow: 0 1px 3px rgba(22, 23, 28, .12); }
+
+.search { margin: 10px 14px 0; display: block; }
+.search input { width: 100%; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--control-border); background: var(--paper); color: var(--ink); font-size: 15px; }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 6px; padding: 0 14px; }
+.list .row:last-child { border-bottom: 0; }
+.list .row { border-bottom: 1px solid var(--line); }
+.list .row > button { width: 100%; min-height: 54px; padding: 8px 0; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; }
+.list .row > button img { width: 40px; height: 40px; flex: none; border-radius: 8px; object-fit: cover; background: var(--paper); border: 1px solid var(--line); }
+.list .row > button strong { white-space: nowrap; }
+.list .row > button .grow { display: flex; flex-direction: column; gap: 2px; }
+.list .row .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; }
+.thumb-empty { width: 40px; height: 40px; flex: none; border-radius: 6px; background: var(--chip); }
+.detail { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--paper); display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.order-line { padding-top: 6px; border-top: 1px solid var(--border); }
+.none { font-size: 14px; }
+
+.foot { padding: 10px 16px 12px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.4; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.link-btn { min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; text-decoration: underline; }
+.confirm { flex-basis: 100%; padding: 12px; border-radius: 12px; background: var(--white); border: 1px solid var(--border); color: var(--ink); }
+.confirm p { margin: 0 0 10px; font-size: 13px; }
+.confirm-actions { display: flex; gap: 8px; }
+.confirm-actions .btn { height: 40px; font-size: 14px; flex: 1; }
+.btn-danger { background: #B42318; color: var(--white); }
+
+.empty { margin: 16px; background: var(--white); border-radius: 20px; padding: 28px 20px; display: flex; flex-direction: column; gap: 14px; }
+.empty h1 { margin: 0; font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1.25; }
+.empty p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text-2); }
+
+.guide-wrap { margin: 10px 16px 0; }
+.guide { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 10px; background: var(--white); border: 1px solid var(--border); font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: default; }
