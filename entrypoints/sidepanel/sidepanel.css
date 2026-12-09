@@ -75,3 +75,5 @@ html, body, #root { height: 100%; }
 .guide-wrap { margin: 10px 16px 0; }
 .guide { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 10px; background: var(--white); border: 1px solid var(--border); font-size: 13px; }
 .btn:disabled { opacity: .45; cursor: default; }
+
+.region { color: var(--ink); font-weight: 600; }

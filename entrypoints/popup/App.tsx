@@ -4,9 +4,10 @@ import { scanRunning, send, useOrdersTab, useReport } from '@/components/useRepo
 import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { countText, last12Months, paidOf } from '@/lib/report';
+import { regionOfUrl } from '@/lib/regions';
 
 export function App() {
-  const { loading, items, scan, lastScanAt } = useReport();
+  const { loading, items, scan, lastScanAt, region } = useReport();
   const [note, setNote] = useState('');
   const ordersTab = useOrdersTab();
 
@@ -28,6 +29,9 @@ export function App() {
   if (loading) return <main className="popup" aria-busy="true" />;
 
   const running = scanRunning(scan);
+  // The report's country, or before a first scan the Daraz tab's.
+  const tabRegion = regionOfUrl(ordersTab.tab?.url);
+  const place = (region ?? tabRegion)?.name;
   const reportButton = <button className="btn btn-primary push" onClick={openReport}>Open full report</button>;
   const canScan = ordersTab.onOrders && !running;
   const scanButton = (label: string) => (
@@ -58,7 +62,11 @@ export function App() {
         <p className="lead">Reads each order's details, including delivery fees and vouchers. Everything stays in your browser.</p>
         {reportButton}
         {scanButton('Scan my orders')}
-        {scanHint('Reads every order on this page and the ones after it.')}
+        {tabRegion && ordersTab.onOrders && !running && !note ? (
+          <p className="hint" id="scan-hint">Ready to scan your Daraz {tabRegion.name} orders.</p>
+        ) : (
+          scanHint('Reads every order on this page and the ones after it.')
+        )}
       </main>
     );
   }
@@ -70,7 +78,7 @@ export function App() {
     <main className="popup">
       <Brand />
       <section className="card" aria-label="Spending summary">
-        <div className="muted small">Spent on Daraz</div>
+        <div className="muted small">Spent on Daraz{place ? ` ${place}` : ''}</div>
         <div className="num total">{rs(paidOf(items))}</div>
         <div className="muted small">{countText(items)}</div>
         <div className="bars" role="img" aria-label={'Last 12 months: ' + months.map((m) => `${m.name} ${rs(m.total)}`).join(', ')}>

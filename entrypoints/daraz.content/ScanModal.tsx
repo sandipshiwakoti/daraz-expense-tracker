@@ -4,6 +4,7 @@ import { darazUrls, DEFAULT_REGION, regionOfUrl } from '@/lib/regions';
 import type { ScanView, Scanner, Tick } from '@/lib/daraz/scanner';
 import { MONTHS, plural, shortDate } from '@/lib/format';
 import { rs } from '@/lib/money';
+import { clockAt, durationText, insightsFor } from '@/lib/insights';
 import { isCounted, leftOutReason } from '@/lib/spend';
 import { biggest, countText, deliveryOf, keptItems, monthGroups, paidOf, priceOf, voucherOf } from '@/lib/report';
 import type { Item } from '@/lib/types';
@@ -128,7 +129,7 @@ function Reading({ v }: { v: ScanView }) {
 
   const readCount = v.ticks.filter((t) => t.paid != null).length;
   const pct = v.total ? Math.round((readCount / v.total) * 100) : 0;
-  const eta = v.etaMs == null ? '' : v.etaMs < 60000 ? 'under a minute left' : `about ${Math.ceil(v.etaMs / 60000)} min left`;
+  const eta = v.etaMs == null ? '' : v.etaMs < 60000 ? 'under a minute left' : `${durationText(v.etaMs)} left, done around ${clockAt(v.etaMs)}`;
   const lastRead = [...v.ticks].reverse().find((t) => t.paid != null && t.month != null);
   const whereDate = cur?.placedAt ?? null;
   const where = prep
@@ -236,8 +237,8 @@ function Reading({ v }: { v: ScanView }) {
       {!prep && v.activity.length > 0 && <p className="now" aria-live="polite">{v.activity[v.activity.length - 1]}</p>}
       <div className="where"><span>{where}</span><span className="muted">{prep ? '' : `${pct}% read${eta ? ', ' + eta : ''}`}</span></div>
       <Timeline ticks={v.ticks} index={v.index} prep={prep} />
-      <p className="hint"><strong>Read-only.</strong> Nothing is bought, changed or sent anywhere. Your results stay in this browser.</p>
-      <p className="hint small">Your report updates when the scan finishes. You can switch tabs meanwhile.</p>
+      {!prep && <WhileYouWait items={v.readItems} read={readCount} total={v.total} />}
+      <p className="hint small"><strong>Read-only.</strong> Nothing is bought, changed or sent anywhere. Your results stay in this browser, and you can switch tabs meanwhile.</p>
 
     </div>
   );
@@ -259,6 +260,44 @@ function Activity({ v }: { v: ScanView }) {
         )}
       </ol>
     </div>
+  );
+}
+
+/**
+ * A rotating card of facts and advice from the orders read so far, so a long
+ * scan has something worth reading. Pauses while hovered or focused.
+ */
+function WhileYouWait({ items, read, total }: { items: Item[]; read: number; total: number }) {
+  const insights = useMemo(() => insightsFor(items, { read, total }), [items, read, total]);
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || insights.length < 2) return;
+    const t = setInterval(() => setI((n) => n + 1), 6500);
+    return () => clearInterval(t);
+  }, [paused, insights.length]);
+  const cur = insights[i % insights.length];
+  if (!cur) return null;
+  return (
+    <section
+      className="wait"
+      aria-label="While you wait"
+      tabIndex={0}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <div className="wait-head">
+        <span className="wait-kind">{cur.kind}</span>
+        {insights.length > 1 && (
+          <span className="wait-dots" aria-hidden="true">
+            {insights.map((_, k) => <span key={k} className={k === i % insights.length ? 'on' : ''} />)}
+          </span>
+        )}
+      </div>
+      <p key={`${i}-${cur.text}`} className="wait-text">{cur.text}</p>
+    </section>
   );
 }
 

@@ -8,6 +8,7 @@ import { MAX_LIST_PAGES, READ_GAP } from '../config';
 import { darazUrls, DEFAULT_REGION, isOrdersList, LOGIN_URL_RE, regionOfUrl, type Region } from '../regions';
 import type { ReportData, SavedOrder } from '../messages';
 import { send } from '../messages';
+import { durationText, EST_MS_PER_ORDER } from '../insights';
 import { isCounted } from '../spend';
 import type { Item, ParsedOrder } from '../types';
 import { capturedPayloads, idsSince, netMark, payloadShapes, productsFromPayloads, startNetCapture } from './net';
@@ -397,10 +398,11 @@ export class Scanner {
       // Photos and names from the list's data, so each order shows while its page opens.
       const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: p.imageUrl }))]));
       await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: queue });
-      this.log(`Order list done: ${queue.length} orders to read`);
+      const estimate = queue.length * EST_MS_PER_ORDER;
+      this.log(`Order list done: ${queue.length} orders to read, ${durationText(estimate)}`);
 
       const ticks: Tick[] = queue.map((orderNo) => ({ orderNo, paid: null, month: null }));
-      this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start });
+      this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start, etaMs: estimate });
 
       const began = Date.now();
       const seen = new Set<string>();

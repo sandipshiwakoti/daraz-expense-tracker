@@ -4,13 +4,15 @@ import { keptItems } from '@/lib/report';
 import type { Item, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
-import { DEFAULT_REGION, isOrdersList, regionById } from '@/lib/regions';
+import { DEFAULT_REGION, isOrdersList, regionById, type Region } from '@/lib/regions';
 
 export interface ReportState {
   loading: boolean;
   items: Item[];
   scan: ScanState | null;
   lastScanAt: number | null;
+  /** The Daraz country this report was scanned from; null before any scan. */
+  region: Region | null;
 }
 
 /** Live view of stored spend for extension pages; updates while a scan writes. */
@@ -22,10 +24,12 @@ export function useReport(): ReportState {
       db.orders.orderBy('scannedAt').last()
     ]);
     // Amounts show in the currency of the country this report was scanned from.
-    setMoneyRegion(regionById(items[0]?.region) ?? DEFAULT_REGION);
-    return { items: keptItems(items), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null };
+    // Reports from before regions existed are Nepal's.
+    const region = items.length ? regionById(items[0].region) ?? DEFAULT_REGION : null;
+    setMoneyRegion(region ?? DEFAULT_REGION);
+    return { items: keptItems(items), scan: scan ?? null, lastScanAt: scan?.finishedAt ?? latest?.scannedAt ?? null, region };
   }, []);
-  return data ? { loading: false, ...data } : { loading: true, items: [], scan: null, lastScanAt: null };
+  return data ? { loading: false, ...data } : { loading: true, items: [], scan: null, lastScanAt: null, region: null };
 }
 
 export const send = (msg: { type: 'scan:start' }) => chrome.runtime.sendMessage(msg);

@@ -9,7 +9,7 @@ import { applyFilter, deliveryOf, inPeriod, last12Months, orderCount, paidOf, PE
 type Sort = 'new' | 'high';
 
 export function App() {
-  const { loading, items, scan, lastScanAt } = useReport();
+  const { loading, items, scan, lastScanAt, region } = useReport();
   const [period, setPeriod] = useState<Period>('all');
   const [custom, setCustom] = useState<Range>({ from: '', to: '' });
   const [sort, setSort] = useState<Sort>('new');
@@ -59,7 +59,11 @@ export function App() {
   return (
     <main className="panel">
       <header className="top">
-        <span className="muted small grow">{scannedText}</span>
+        <span className="muted small grow">
+          {region && <strong className="region">Daraz {region.name}</strong>}
+          {region && scannedText ? ' · ' : ''}
+          {scannedText}
+        </span>
         <ExportMenu
           disabled={!rows.length}
           onCsv={() => exportCsv(rows, filter)}
