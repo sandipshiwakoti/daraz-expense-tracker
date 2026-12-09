@@ -7,6 +7,9 @@ import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
 import { DEFAULT_REGION, isOrdersList, regionById, type Region } from '@/lib/regions';
 
+/** Opens "How it works & privacy" in a new tab. */
+export const openPrivacy = () => chrome.tabs.create({ url: chrome.runtime.getURL('/privacy.html' as never) });
+
 export interface ReportState {
   loading: boolean;
   items: Item[];

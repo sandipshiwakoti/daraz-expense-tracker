@@ -11,6 +11,7 @@ export type ToBackground =
   | { type: 'report:get' }
   | { type: 'scan:staged' }
   | { type: 'scan:discard' }
+  | { type: 'scan:checkToken'; token: string }
   | { type: 'panel:open' }
   /** Popup or side panel → background */
   | { type: 'scan:start' };

@@ -1,6 +1,12 @@
 # Daraz Expense Tracker
 
 Chrome extension (MV3) that totals what you actually paid on Daraz (Nepal, Pakistan, Bangladesh and Sri Lanka), including delivery fees and vouchers, read from each order's detail page. Everything stays in the browser.
+## Trust and security
+
+The extension only reads your order list and order detail pages on `my.daraz.*`, with GET requests, when you press Scan. It never posts or submits anything, and its own pages can't contact any server. Results stay in your browser. Every page a scan opens is listed on the scan screen.
+
+These rules are enforced in `lib/daraz/guard.ts` and the security policy in `wxt.config.ts`, and checked by `tests/security.test.ts`, which fails the build if they're broken. Details: [SECURITY.md](SECURITY.md) · [PRIVACY.md](PRIVACY.md) · store listing draft: [STORE_LISTING.md](STORE_LISTING.md).
+
 ## Run it
 
 ```sh

@@ -19,3 +19,5 @@ body { width: 360px; }
 .guide { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 10px; background: var(--white); border: 1px solid var(--border); font-size: 13px; text-align: center; }
 .btn-secondary:disabled { border-color: var(--border); color: var(--muted); }
 
+
+.privacy-link { align-self: center; min-height: 32px; padding: 0 6px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; }

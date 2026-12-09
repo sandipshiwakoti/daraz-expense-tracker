@@ -1,20 +1,42 @@
 import { defineConfig } from 'wxt';
-import { ALL_SITE_MATCHES, ORDER_PAGE_MATCHES } from './lib/regions';
+import { ORDER_PAGE_MATCHES } from './lib/regions';
+
+/**
+ * Locks down the extension's own pages (popup, side panel, PDF report,
+ * background): only the extension's bundled scripts may run, and they can't
+ * contact any server (connect-src 'self'). Product photos may load from https;
+ * images can't run code. Production only: dev mode needs WXT's live-reload server.
+ */
+const EXTENSION_PAGES_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "connect-src 'self'",
+  "img-src 'self' data: https:",
+  "font-src 'self'",
+  "style-src 'self' 'unsafe-inline'"
+].join('; ');
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   // Visible folder so it shows in the Load unpacked picker on macOS.
   outDir: 'dist',
-  manifest: {
+  manifest: ({ mode }) => ({
     name: 'Daraz Expense Tracker',
     short_name: 'Daraz Expenses',
     description: "See what you've really spent on Daraz, including delivery fees and vouchers. Everything stays in your browser.",
     minimum_chrome_version: '116',
     action: { default_title: 'Daraz Expense Tracker' },
-    permissions: ['storage', 'sidePanel', 'tabs'],
-    // Every supported Daraz country (lib/regions.ts). Order pages live on
-    // my.daraz.*; www is included so the popup can recognise any Daraz tab.
-    host_permissions: ALL_SITE_MATCHES,
-    web_accessible_resources: [{ resources: ['fonts/*'], matches: ORDER_PAGE_MATCHES }]
-  }
+    // storage: the report, kept in this browser. sidePanel: the full report.
+    // No "tabs": the address of a tab is only visible on the Daraz order
+    // sites below, which is all the extension needs.
+    permissions: ['storage', 'sidePanel'],
+    // Only Daraz's order pages (my.daraz.*) in each supported country
+    // (lib/regions.ts). No other site, and not Daraz's shopping pages.
+    host_permissions: ORDER_PAGE_MATCHES,
+    web_accessible_resources: [{ resources: ['fonts/*'], matches: ORDER_PAGE_MATCHES }],
+    ...(mode === 'production' ? { content_security_policy: { extension_pages: EXTENSION_PAGES_CSP } } : {})
+  })
 });

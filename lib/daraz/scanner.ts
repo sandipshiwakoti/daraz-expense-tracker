@@ -12,6 +12,7 @@ import { durationText, EST_MS_PER_ORDER } from '../insights';
 import { isCounted } from '../spend';
 import type { Item, ParsedOrder } from '../types';
 import { capturedPayloads, idsSince, netMark, payloadShapes, productsFromPayloads, startNetCapture } from './net';
+import { allowedPage, BlockedUrlError, clearVisits, clickNextPage, openInFrame, readPage, safeImageUrl } from './guard';
 import { describePage, describePager, detectBlock, findNextPage, isPlaceholder, listIsEmpty, orderIdsInScripts, parseOrderDetail, parseOrderList, reconcilePrices, type Block } from './parser';
 
 export type NeedKind = 'captcha' | 'login' | 'network' | 'blocked';
@@ -160,7 +161,7 @@ export class Scanner {
   /** Is the user really signed out? Asks Daraz directly instead of guessing from a page. */
   private async signedOut(): Promise<boolean> {
     try {
-      const res = await fetch(this.urls.ordersUrl, { credentials: 'include' });
+      const res = await readPage(this.urls.ordersUrl);
       return LOGIN_URL_RE.test(res.url);
     } catch {
       return false;
@@ -177,7 +178,7 @@ export class Scanner {
         clearTimeout(t);
         resolve();
       };
-      this.frame.src = url;
+      openInFrame(this.frame, url);
     });
   }
 
@@ -241,7 +242,7 @@ export class Scanner {
     const url = this.urls.detailUrl(orderNo);
     let fetched: Document | null = null;
     try {
-      const res = await fetch(url, { credentials: 'include' });
+      const res = await readPage(url);
       if (LOGIN_URL_RE.test(res.url)) throw new BlockError('login');
       if (res.ok) {
         fetched = new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -267,7 +268,7 @@ export class Scanner {
         }
       }
     } catch (err) {
-      if (err instanceof BlockError) throw err;
+      if (err instanceof BlockError || err instanceof BlockedUrlError) throw err;
       // Network error: fall through to the frame, which reports its own failure.
     }
     const xfo = fetched?.querySelector('meta[http-equiv="X-Frame-Options" i]');
@@ -296,7 +297,8 @@ export class Scanner {
     this.log('Opening your order list');
     let mark = netMark();
     // The same list address the user is on (Daraz's own link), else the default.
-    const listUrl = isOrdersList(location.href) ? location.href.split('#')[0] : this.urls.ordersUrl;
+    const here = location.href.split('#')[0];
+    const listUrl = isOrdersList(here) && allowedPage(here) === 'order list' ? here : this.urls.ordersUrl;
     await this.loadFrame(listUrl);
 
     // A page is read once responses stop adding orders for a moment.
@@ -347,7 +349,7 @@ export class Scanner {
       mark = netMark();
       if (next) {
         this.log(`Going to page ${pages + 1}`);
-        next.click();
+        clickNextPage(next);
       } else scrollToEnd(doc);
 
       let ids: string[] = [];
@@ -389,6 +391,7 @@ export class Scanner {
     this.running = true;
     this.pagingNote = null;
     this.stopRequested = false;
+    clearVisits();
     this.set({ ...Scanner.blank() });
     try {
       // Every scan is a full, fresh scan: every order is read again, and the
@@ -396,7 +399,7 @@ export class Scanner {
       const start = 0;
       const queue = await this.collectOrderList();
       // Photos and names from the list's data, so each order shows while its page opens.
-      const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: p.imageUrl }))]));
+      const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: safeImageUrl(p.imageUrl) }))]));
       await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: queue });
       const estimate = queue.length * EST_MS_PER_ORDER;
       this.log(`Order list done: ${queue.length} orders to read, ${durationText(estimate)}`);
@@ -454,8 +457,14 @@ export class Scanner {
         // Stopped: throw away this scan's results; the report stays as it was.
         await send({ type: 'scan:discard' }).catch(() => {});
         this.hideFrame();
-        this.frame.src = 'about:blank';
+        openInFrame(this.frame, 'about:blank');
         this.set({ phase: 'stopped', need: null });
+        return;
+      }
+      if (err instanceof BlockedUrlError) {
+        // The guard refused something: stop, and say exactly what.
+        this.hideFrame();
+        this.set({ phase: 'needs', need: { kind: 'blocked', orderIndex: this.view.index }, diagnostic: err.message });
         return;
       }
       const kind: NeedKind = err instanceof BlockError ? err.kind : 'network';

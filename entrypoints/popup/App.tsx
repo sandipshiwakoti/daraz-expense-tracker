@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Brand, Mark } from '@/components/icons';
-import { scanRunning, send, useOrdersTab, useReport } from '@/components/useReport';
+import { openPrivacy, scanRunning, send, useOrdersTab, useReport } from '@/components/useReport';
 import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { countText, last12Months, paidOf } from '@/lib/report';
@@ -67,6 +67,7 @@ export function App() {
         ) : (
           scanHint('Reads every order on this page and the ones after it.')
         )}
+      <button className="privacy-link" onClick={() => { void openPrivacy(); window.close(); }}>How it works &amp; privacy</button>
       </main>
     );
   }
@@ -95,6 +96,7 @@ export function App() {
       {reportButton}
       {scanButton('Rescan')}
       {scanHint('Rescan reads every order again and replaces this report when done.')}
+      <button className="privacy-link" onClick={() => { void openPrivacy(); window.close(); }}>How it works &amp; privacy</button>
     </main>
   );
 }

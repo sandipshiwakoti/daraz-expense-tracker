@@ -1,4 +1,5 @@
 import { PARSER_VERSION } from './config';
+import { safeImageUrl } from './daraz/guard';
 import { classifyStatus } from './status';
 import type { Item, Order, ParsedOrder } from './types';
 
@@ -68,7 +69,7 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
       qty: it.qty,
       unitPrice: it.unitPrice,
       status,
-      imageUrl: it.imageUrl,
+      imageUrl: safeImageUrl(it.imageUrl),
       region: p.region
     };
     if (!isCounted(status)) return { ...base, deliveryShare: 0, voucherShare: 0, paid: 0 };

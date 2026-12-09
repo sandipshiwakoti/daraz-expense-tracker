@@ -54,9 +54,12 @@ export default defineContentScript({
       if (msg?.type === 'scan:begin') void begin();
     });
 
-    if (location.hash === SCAN_HASH) {
+    if (location.hash.startsWith(SCAN_HASH)) {
+      const token = location.hash.slice(SCAN_HASH.length);
       history.replaceState(null, '', location.pathname + location.search);
-      void begin();
+      // Only a code the extension itself just issued can start a scan.
+      const res = await chrome.runtime.sendMessage({ type: 'scan:checkToken', token }).catch(() => null);
+      if (res?.ok) void begin();
     }
 
     ctx.onInvalidated(() => {

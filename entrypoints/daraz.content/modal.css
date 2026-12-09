@@ -192,3 +192,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus)
 }
 @keyframes beam-short { 0% { top: 8px } 50% { top: 158px } 100% { top: 8px } }
 @media (max-height: 820px) { .beam { animation-name: beam-short; } }
+
+.readonly .hint.small { margin-top: 12px; }
+.text-link { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: inherit; text-decoration: underline; cursor: pointer; }
+.readonly-more { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.readonly-more p { margin: 0 0 4px; }
+.pages { margin: 6px 0 0; padding: 0; list-style: none; max-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.pages li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12px; }
+.pages-time { white-space: nowrap; }
+.pages code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

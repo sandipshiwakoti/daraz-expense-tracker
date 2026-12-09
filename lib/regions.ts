@@ -52,8 +52,6 @@ export function darazUrls(r: Region) {
 /** Match patterns for the order pages (content scripts, fonts). */
 export const ORDER_PAGE_MATCHES = REGIONS.map((r) => `https://my.${r.domain}/*`);
 
-/** Every Daraz site, so the popup can recognise any Daraz tab. */
-export const ALL_SITE_MATCHES = REGIONS.flatMap((r) => [`https://my.${r.domain}/*`, `https://www.${r.domain}/*`]);
 
 const domains = REGIONS.map((r) => r.domain.replace(/\./g, '\\.')).join('|');
 const ORDERS_LIST_RE = new RegExp(`^https://my\\.(?:${domains})/customer/order/index/?(\\?|#|$)`, 'i');

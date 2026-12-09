@@ -16,6 +16,14 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
     case 'scan:start':
       return startScan();
 
+    case 'scan:checkToken': {
+      // Single use, and only for a minute.
+      const { scanToken } = (await chrome.storage.session.get('scanToken')) as { scanToken?: { token: string; at: number } };
+      await chrome.storage.session.remove('scanToken');
+      const ok = !!scanToken && scanToken.token === msg.token && Date.now() - scanToken.at < 60_000;
+      return { ok };
+    }
+
     case 'scan:resumeInfo':
       return { state: await getScanState() } satisfies ResumeInfo;
 
@@ -98,7 +106,11 @@ async function startScan() {
   } catch {
     // Content script not there yet (tab opened before the extension loaded):
     // keep the user's own URL, add the start hash and reload.
-    await chrome.tabs.update(tab.id, { url: tab.url.split('#')[0] + SCAN_HASH });
+    // A one-time code in the address: only a scan started here can run, not
+    // one from a link someone else made.
+    const token = crypto.randomUUID();
+    await chrome.storage.session.set({ scanToken: { token, at: Date.now() } });
+    await chrome.tabs.update(tab.id, { url: tab.url.split('#')[0] + SCAN_HASH + token });
     await chrome.tabs.reload(tab.id);
   }
   return { ok: true };

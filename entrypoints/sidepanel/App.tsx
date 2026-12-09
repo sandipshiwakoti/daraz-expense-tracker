@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DownloadIcon, StateIcon } from '@/components/icons';
-import { scanRunning, send, useOrdersTab, useReport } from '@/components/useReport';
+import { openPrivacy, scanRunning, send, useOrdersTab, useReport } from '@/components/useReport';
 import { exportCsv, exportPdf, exportXlsx } from '@/lib/export';
 import { isoDate, MONTHS, plural, shortDate, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
@@ -211,6 +211,7 @@ export function App() {
       </section>
       <footer className="foot">
         <span className="grow">{scannedText ? scannedText + '. ' : ''}Only completed purchases are counted.</span>
+        <button className="link-btn" onClick={() => void openPrivacy()}>How it works &amp; privacy</button>
         <ClearReport />
       </footer>
     </main>
