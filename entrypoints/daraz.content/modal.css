@@ -95,9 +95,6 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus)
 .wait:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .wait-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wait-kind { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #B23A0C; }
-.wait-dots { display: flex; gap: 4px; }
-.wait-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.wait-dots span.on { background: var(--ink); }
 .wait-text { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink); animation: print .35s ease-out; }
 .now { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 .activity { display: flex; flex-direction: column; gap: 8px; }

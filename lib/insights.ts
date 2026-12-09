@@ -1,5 +1,3 @@
-import { MONTHS, plural } from './format';
-import { rs } from './money';
 import type { Item } from './types';
 
 export interface Insight {
@@ -31,70 +29,66 @@ export function durationText(ms: number): string {
 export const clockAt = (ms: number) =>
   new Date(Date.now() + ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 
-/** Lines that keep a long scan company before anything has been read. */
-const WHILE_STARTING: Insight[] = [
-  { kind: 'How it works', text: 'One order page at a time, a few seconds apart, so Daraz is never flooded.' },
-  { kind: 'Good to know', text: 'Your current report stays as it is until this scan finishes.' },
-  { kind: 'Good to know', text: 'Only completed purchases are added. Cancelled and refunded ones are listed separately.' }
+/** General shopping tips and facts about this report. No figures from the user's orders. */
+const COMMON: Insight[] = [
+  { kind: 'Tip', text: 'Delivery fees add up fastest on small orders. Check the final total at checkout, not just the item price.' },
+  { kind: 'Tip', text: 'Vouchers often need a minimum spend. Before adding an extra item to reach it, ask whether you would buy it anyway.' },
+  { kind: 'Tip', text: 'Leave things in your cart for a day. Plenty of impulse buys stop looking essential by tomorrow.' },
+  { kind: 'Tip', text: 'On multipacks, compare the price per piece. The bigger pack is not always the better deal.' },
+  { kind: 'Tip', text: 'Recent reviews with customer photos tell you more than the star rating alone.' },
+  { kind: 'Tip', text: 'Keep the box and packaging until you are sure an item works, in case you need to send it back.' },
+  { kind: 'Tip', text: 'Sale days make overspending easy. Write a short list before the sale starts and stick to it.' },
+  { kind: 'Tip', text: "Check a seller's rating and reviews before ordering, especially for electronics." },
+  { kind: 'Tip', text: 'Set yourself a monthly shopping budget, then check it here after each scan.' },
+  { kind: 'Did you know', text: 'This report counts what you actually paid: item prices plus delivery, minus vouchers.' },
+  { kind: 'Did you know', text: 'Cancelled and refunded items are left out, so your total is what you really spent.' },
+  { kind: 'Did you know', text: 'In the full report you can see this month, the last 3 months, this year, or any dates you pick.' },
+  { kind: 'Did you know', text: 'You can export the report to Excel, CSV or PDF from the side panel.' },
+  { kind: 'Did you know', text: 'Orders are read one page at a time, a few seconds apart, so Daraz is never flooded.' },
+  { kind: 'Did you know', text: 'Your current report stays as it is until this scan finishes.' }
 ];
 
+/** Shuffle once per scan so tips don't always come in the same order. */
+function shuffled<T>(xs: T[], seed: number): T[] {
+  const out = xs.slice();
+  let s = seed || 1;
+  for (let i = out.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor((s / 233280) * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
- * Facts and advice from the orders read so far: a running story of the
- * user's own spending while the scan works through the rest.
+ * Tips and facts to read during a scan. Mostly general; a few appear only
+ * when they fit how this person shops (judged from orders read so far),
+ * worded without any of their figures.
  */
-export function insightsFor(items: Item[], progress: ScanProgress): Insight[] {
-  const out: Insight[] = [];
+export function tipsFor(items: Item[], seed = 1): Insight[] {
+  const personal: Insight[] = [];
   const orders = new Map<string, Item[]>();
   for (const x of items) orders.set(x.orderNo, [...(orders.get(x.orderNo) || []), x]);
-  const nOrders = orders.size;
-  if (!nOrders) return WHILE_STARTING;
 
-  const paid = items.reduce((a, x) => a + x.paid, 0);
-  const delivery = items.reduce((a, x) => a + x.deliveryShare, 0);
-  const saved = items.reduce((a, x) => a + x.voucherShare, 0);
-
-  out.push({ kind: 'So far', text: `${rs(paid)} across ${plural(nOrders, 'order')}, about ${rs(paid / nOrders)} per order.` });
-
-  if (delivery > 0 && paid > 0) {
-    const pct = Math.round((delivery / paid) * 100);
-    out.push({ kind: 'Delivery', text: `${rs(delivery)} has gone on delivery so far${pct >= 1 ? `, ${pct}% of what you paid` : ''}.` });
+  if (orders.size >= 6) {
+    const singles = [...orders.values()].filter((xs) => xs.length === 1).length;
+    if (singles / orders.size >= 0.6) {
+      personal.push({ kind: 'Based on your orders', text: 'Many of your orders have just one item. Grouping purchases into fewer orders can save on delivery.' });
+    }
+    const withVoucher = [...orders.values()].filter((xs) => xs.some((x) => x.voucherShare > 0)).length;
+    if (withVoucher / orders.size >= 0.4) {
+      personal.push({ kind: 'Based on your orders', text: 'You use vouchers often. Check their expiry dates in your Daraz account so none go to waste.' });
+    } else if (withVoucher === 0) {
+      personal.push({ kind: 'Based on your orders', text: 'You rarely use vouchers. It is worth a quick look at Daraz vouchers before your next checkout.' });
+    }
+    const names = new Map<string, number>();
+    for (const x of items) names.set(x.name, (names.get(x.name) || 0) + 1);
+    if ([...names.values()].some((n) => n >= 2)) {
+      personal.push({ kind: 'Based on your orders', text: 'You buy some things again and again. For those, a multipack or bigger size can work out cheaper.' });
+    }
   }
 
-  if (saved > 0) out.push({ kind: 'Vouchers', text: `Vouchers have saved you ${rs(saved)} so far.` });
-
-  const top = items.reduce<Item | null>((a, x) => (!a || x.paid > a.paid ? x : a), null);
-  if (top && nOrders >= 3) out.push({ kind: 'Priciest so far', text: `${top.name}, ${rs(top.paid)}.` });
-
-  const byName = new Map<string, number>();
-  for (const x of items) byName.set(x.name, (byName.get(x.name) || 0) + 1);
-  const [againName, againCount] = [...byName].sort((a, b) => b[1] - a[1])[0] || ['', 0];
-  if (againCount >= 2) out.push({ kind: 'Bought again', text: `${againName}: ${againCount} times so far.` });
-
-  const byMonth = new Map<string, Set<string>>();
-  for (const x of items) {
-    const k = x.placedAt.slice(0, 7);
-    byMonth.set(k, (byMonth.get(k) || new Set()).add(x.orderNo));
-  }
-  const [busyKey, busySet] = [...byMonth].sort((a, b) => b[1].size - a[1].size)[0] || ['', new Set()];
-  if (busySet.size >= 3) {
-    out.push({ kind: 'Busiest month', text: `${MONTHS[Number(busyKey.slice(5, 7)) - 1]} ${busyKey.slice(0, 4)}, with ${plural(busySet.size, 'order')}.` });
-  }
-
-  // Advice from their own numbers: single-item orders each carry a delivery fee.
-  const singles = [...orders.values()].filter((xs) => xs.length === 1 && xs[0].deliveryShare > 0);
-  const singleDelivery = singles.reduce((a, xs) => a + xs[0].deliveryShare, 0);
-  if (singles.length >= 3 && singleDelivery > 0) {
-    out.push({
-      kind: 'Tip',
-      text: `${singles.length} of these orders had just one item; their delivery came to ${rs(singleDelivery)}. Bundling purchases is one way to cut that.`
-    });
-  }
-
-  const oldest = items.reduce((a, x) => (x.placedAt < a ? x.placedAt : a), items[0].placedAt);
-  out.push({ kind: 'Going back', text: `Reached orders from ${MONTHS[Number(oldest.slice(5, 7)) - 1]} ${oldest.slice(0, 4)}.` });
-
-  const half = progress.total >= 10 && progress.read >= progress.total / 2;
-  if (half) out.push({ kind: 'Progress', text: `Past halfway: ${progress.read} of ${progress.total} orders read.` });
-
-  return out;
+  // Personal tips show up early in the rotation once they apply.
+  const common = shuffled(COMMON, seed);
+  return [...personal.flatMap((p, i) => [p, ...common.slice(i * 3, i * 3 + 3)]), ...common.slice(personal.length * 3)];
 }

@@ -4,7 +4,7 @@ import { darazUrls, DEFAULT_REGION, regionOfUrl } from '@/lib/regions';
 import type { ScanView, Scanner, Tick } from '@/lib/daraz/scanner';
 import { MONTHS, plural, shortDate } from '@/lib/format';
 import { rs } from '@/lib/money';
-import { clockAt, durationText, insightsFor } from '@/lib/insights';
+import { clockAt, durationText, tipsFor } from '@/lib/insights';
 import { isCounted, leftOutReason } from '@/lib/spend';
 import { biggest, countText, deliveryOf, keptItems, monthGroups, paidOf, priceOf, voucherOf } from '@/lib/report';
 import type { Item } from '@/lib/types';
@@ -237,7 +237,7 @@ function Reading({ v }: { v: ScanView }) {
       {!prep && v.activity.length > 0 && <p className="now" aria-live="polite">{v.activity[v.activity.length - 1]}</p>}
       <div className="where"><span>{where}</span><span className="muted">{prep ? '' : `${pct}% read${eta ? ', ' + eta : ''}`}</span></div>
       <Timeline ticks={v.ticks} index={v.index} prep={prep} />
-      {!prep && <WhileYouWait items={v.readItems} read={readCount} total={v.total} />}
+      {!prep && <WhileYouWait items={v.readItems} />}
       <p className="hint small"><strong>Read-only.</strong> Nothing is bought, changed or sent anywhere. Your results stay in this browser, and you can switch tabs meanwhile.</p>
 
     </div>
@@ -264,16 +264,20 @@ function Activity({ v }: { v: ScanView }) {
 }
 
 /**
- * A rotating card of facts and advice from the orders read so far, so a long
- * scan has something worth reading. Pauses while hovered or focused.
+ * A rotating card of shopping tips and facts, so a long scan has something
+ * worth reading. Pauses while hovered or focused.
  */
-function WhileYouWait({ items, read, total }: { items: Item[]; read: number; total: number }) {
-  const insights = useMemo(() => insightsFor(items, { read, total }), [items, read, total]);
+function WhileYouWait({ items }: { items: Item[] }) {
+  const [seed] = useState(() => Math.floor(Math.random() * 1000) + 1);
+  // Recompute only when the order count changes enough to matter.
+  const orderCount = useMemo(() => new Set(items.map((x) => x.orderNo)).size, [items]);
+  const enough = Math.min(orderCount, 6);
+  const insights = useMemo(() => tipsFor(items, seed), [enough, seed]);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused || insights.length < 2) return;
-    const t = setInterval(() => setI((n) => n + 1), 6500);
+    const t = setInterval(() => setI((n) => n + 1), 8000);
     return () => clearInterval(t);
   }, [paused, insights.length]);
   const cur = insights[i % insights.length];
@@ -290,11 +294,6 @@ function WhileYouWait({ items, read, total }: { items: Item[]; read: number; tot
     >
       <div className="wait-head">
         <span className="wait-kind">{cur.kind}</span>
-        {insights.length > 1 && (
-          <span className="wait-dots" aria-hidden="true">
-            {insights.map((_, k) => <span key={k} className={k === i % insights.length ? 'on' : ''} />)}
-          </span>
-        )}
       </div>
       <p key={`${i}-${cur.text}`} className="wait-text">{cur.text}</p>
     </section>
