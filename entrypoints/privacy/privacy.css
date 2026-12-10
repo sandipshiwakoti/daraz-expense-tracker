@@ -12,3 +12,4 @@ html, body { background: var(--paper); }
 .doc dd { margin: 0; color: var(--text-2); }
 .doc a { color: var(--ink); }
 @media (max-width: 560px) { .doc dl { grid-template-columns: 1fr; } .doc dd { margin-bottom: 6px; } }
+.doc .disclaimer { margin-top: 24px; font-size: 13px; color: var(--muted); }

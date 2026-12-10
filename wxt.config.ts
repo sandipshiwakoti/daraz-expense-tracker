@@ -27,7 +27,7 @@ export default defineConfig({
   manifest: ({ mode }) => ({
     name: 'Daraz Expense Tracker',
     short_name: 'Daraz Expenses',
-    description: "See what you've really spent on Daraz, including delivery fees and vouchers. Everything stays in your browser.",
+    description: "Calculate your total Daraz spending, including delivery fees and vouchers. Your order data never leaves your browser.",
     minimum_chrome_version: '116',
     action: { default_title: 'Daraz Expense Tracker' },
     // storage: the report, kept in this browser. sidePanel: the full report.

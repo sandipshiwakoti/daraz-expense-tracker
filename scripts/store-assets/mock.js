@@ -8,7 +8,9 @@
     runtime: { getURL: (p) => p, sendMessage: async () => ({ ok: true }), onMessage: event },
     tabs: { query: async () => [{ id: 1, url: 'https://my.daraz.com.np/customer/order/index' }], onActivated: event, onUpdated: event, create: noop },
     windows: { onFocusChanged: event, getCurrent: async () => ({ id: 1 }) },
-    sidePanel: { open: async () => {} }
+    sidePanel: { open: async () => {} },
+    // No scan running in the sample: the heartbeat store is empty.
+    storage: { session: { get: async () => ({}) }, onChanged: event }
   };
 
   const day = 86400000;

@@ -29,6 +29,13 @@ describe('release readiness', () => {
     expect(description.length).toBeLessThanOrEqual(132);
   });
 
+  it('uses the same summary in the manifest and the store listing', () => {
+    const description = /description:\s*"([^"]+)"/.exec(config)?.[1] ?? '';
+    const listing = readFileSync('STORE_LISTING.md', 'utf8');
+    const short = /## Short description[^\n]*\n([^\n]+)/.exec(listing)?.[1]?.trim();
+    expect(short).toBe(description);
+  });
+
   it('ships the icons, licence and policies the store needs', () => {
     for (const size of [16, 32, 48, 128]) expect(existsSync(`public/icon/${size}.png`)).toBe(true);
     for (const file of ['LICENSE', 'PRIVACY.md', 'SECURITY.md']) expect(existsSync(file), file).toBe(true);

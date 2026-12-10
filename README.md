@@ -114,6 +114,7 @@ The extension reads only your Daraz orders, only when you start a scan, and keep
 - **Limited access.** It reads only your order list and order detail pages on Daraz. It does not access your profile, addresses, payment methods, cart, messages or any other website.
 - **Read-only.** It never places, cancels or modifies orders, and never submits forms. Its only interaction with Daraz is moving to the next page of your order list.
 - **No data collection.** There is no account, server, analytics, advertising or tracking. The developer has no access to your data.
+- **Temporary copy only.** While a My Orders page is open, the order information that page loads is kept in that tab's memory so a scan can use it. It is discarded when you leave the page and is never saved or sent.
 - **No personal details stored.** Names, addresses, phone numbers and payment details are never saved.
 - **User control.** Reports can be deleted at any time. Uninstalling the extension removes all stored data.
 - **Transparency.** During a scan, **Details** under the receipt lists every page the extension opened. The source code is publicly available.
