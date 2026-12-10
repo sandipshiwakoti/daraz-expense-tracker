@@ -113,7 +113,7 @@ export function orderIdsInScripts(doc: Document): string[] {
   return trade.length ? trade : plain;
 }
 
-/** The order number the detail page itself shows ("Order #2172…", "Order No. 2172…"). */
+/** The order number the detail page itself shows ("Order #2000…", "Order No. 2000…"). */
 export function pageOrderNo(doc: Document): string | null {
   const lines = textLines(doc.body || doc);
   for (let i = 0; i < lines.length; i++) {

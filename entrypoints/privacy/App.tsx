@@ -58,7 +58,7 @@ export function App() {
         <ul>
           <li>Send your data anywhere. There is no server, account, analytics, advertising or tracking.</li>
           <li>Connect to the internet from its own pages. A browser security policy blocks the popup, side panel and printable report from contacting any server.</li>
-          <li>Run code from the internet. Everything it runs ships inside the extension; Chrome does not allow extensions to load code from elsewhere.</li>
+          <li>Run code from the internet. Everything it runs ships inside the extension; browsers do not allow extensions to load code from elsewhere.</li>
           <li>Run on any website other than the Daraz order sites listed above.</li>
         </ul>
       </section>
@@ -74,8 +74,8 @@ export function App() {
           <dd>Shows the full report next to the Daraz page.</dd>
         </dl>
         <p>
-          Chrome describes website access as being able to "read and change your data" on those sites. That is Chrome's standard wording for
-          any extension that works on a website; this extension only reads your order pages.
+          Your browser describes website access in general terms, such as being able to "read and change your data" on those sites. That is
+          the standard wording for any extension that works on a website; this extension only reads your order pages.
         </p>
       </section>
 
@@ -83,7 +83,7 @@ export function App() {
         <h2>Check it yourself</h2>
         <ul>
           <li>During a scan, open <strong>Details</strong> under the receipt to see every page the extension opened.</li>
-          <li>Open Chrome's DevTools on the Daraz tab, select the Network tab, and run a scan: only Daraz's own pages and requests appear.</li>
+          <li>Open your browser's developer tools on the Daraz tab, select the Network tab, and run a scan: only Daraz's own pages and requests appear.</li>
           {SOURCE_CODE_URL ? (
             <li>
               Read the source code at <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer">{SOURCE_CODE_URL.replace(/^https:\/\//, '')}</a>.

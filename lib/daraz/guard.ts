@@ -31,7 +31,20 @@ export function allowedPage(raw: string): PageKind | null {
     return null;
   }
   if (u.protocol !== 'https:' || !HOSTS.has(u.hostname) || u.username || u.password || u.port) return null;
-  const keys = [...u.searchParams.keys()];
+  // Read from the query string itself: Firefox's content-script sandbox can't
+  // spread URLSearchParams iterators ("…is not iterable"). A key that can't be
+  // decoded becomes one no rule allows, so the page is refused.
+  const keys = u.search
+    .slice(1)
+    .split('&')
+    .filter(Boolean)
+    .map((pair) => {
+      try {
+        return decodeURIComponent(pair.split('=')[0].replace(/\+/g, ' '));
+      } catch {
+        return '\u0000';
+      }
+    });
   if (/^\/customer\/order\/index\/?$/.test(u.pathname) && keys.every((k) => LIST_KEYS.has(k))) return 'order list';
   if (
     /^\/customer\/order\/view\/?$/.test(u.pathname) &&
@@ -53,7 +66,7 @@ export function assertAllowed(url: string): PageKind {
 export interface PageVisit {
   at: number;
   kind: PageKind;
-  /** Path and query only, e.g. /customer/order/view/?tradeOrderId=2172… */
+  /** Path and query only, e.g. /customer/order/view/?tradeOrderId=2000… */
   path: string;
   how: 'read' | 'opened in hidden frame' | 'clicked next page';
 }

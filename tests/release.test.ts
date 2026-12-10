@@ -36,6 +36,11 @@ describe('release readiness', () => {
     expect(short).toBe(description);
   });
 
+  it('never puts real saved order pages or secrets in the sources zip', () => {
+    // Firefox reviewers get a zip of the source, which doesn't follow .gitignore.
+    for (const pattern of ['tests/fixtures/private/**', '.env*']) expect(config).toContain(`'${pattern}'`);
+  });
+
   it('ships the icons, licence and policies the store needs', () => {
     for (const size of [16, 32, 48, 128]) expect(existsSync(`public/icon/${size}.png`)).toBe(true);
     for (const file of ['LICENSE', 'PRIVACY.md', 'SECURITY.md']) expect(existsSync(file), file).toBe(true);

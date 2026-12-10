@@ -12,10 +12,12 @@ Daraz Expense Tracker reads your own Daraz orders while you're signed in, so it'
 | The extension's own pages can't contact any server | Content Security Policy in `wxt.config.ts`: `connect-src 'self'`, `script-src 'self'`, `object-src 'none'`, `form-action 'none'` |
 | No remote code | Manifest V3 forbids it; no `eval`/`new Function`; fonts and code are bundled |
 | Runs only on Daraz's order sites | `host_permissions` and content script `matches` are the four `my.daraz.*` sites (`lib/regions.ts`) |
-| Smallest permissions | `storage` and `sidePanel` only. No `tabs`, cookies, history, downloads, scripting or web-request permissions |
+| Smallest permissions | `storage` and `sidePanel` only (Firefox: `storage` only; its sidebar needs no permission). No `tabs`, cookies, history, downloads, scripting or web-request permissions |
 | A scan can't be started by a link | Starting from a page load needs a one-time code issued by the extension (`scan:checkToken` in `entrypoints/background.ts`) |
 | No HTML injection | UI is rendered by React; no `innerHTML`; product photos must be `https:` (`safeImageUrl`) |
 | Data stays in the browser | IndexedDB in the extension's own storage; nothing is uploaded |
+| Firefox declares no data collection | `browser_specific_settings.gecko.data_collection_permissions: { required: ['none'] }` in `wxt.config.ts` |
+| No personal data in the repository | `tests/no-personal-data.test.ts` fails on real-looking order numbers or email addresses; real saved pages stay in the git-ignored `tests/fixtures/private/`, which is also excluded from the Firefox sources zip |
 
 `tests/security.test.ts` reads the source and **fails the build** if network calls appear outside the guard, if POST/PUT/PATCH/DELETE, beacons, sockets or new XHRs appear anywhere, if code is run from text, if raw HTML is injected, if extra browser APIs are used, if new web addresses are added, or if the permissions or security policy are loosened. It also tests the guard against lookalike addresses, extra query values, other paths and other schemes.
 

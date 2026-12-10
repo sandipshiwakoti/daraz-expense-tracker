@@ -9,8 +9,8 @@ describe('upgrading from the single-report version', () => {
     old.version(1).stores({ orders: '&orderNo, placedAt, scannedAt', items: '&id, orderNo, placedAt', scanState: '&id' });
     old.version(2).stores({ stagedOrders: '&orderNo', stagedItems: '&id, orderNo' });
     await old.open();
-    await old.table('orders').put({ orderNo: '217257766946562', placedAt: '2026-11-28', scannedAt: 1765000000000, listPos: 0 });
-    await old.table('items').put({ id: '217257766946562-0', orderNo: '217257766946562', placedAt: '2026-11-28', name: 'Washing machine cover', qty: 1, unitPrice: 108800, deliveryShare: 0, voucherShare: 0, paid: 108800, status: 'delivered', imageUrl: '', region: 'np' });
+    await old.table('orders').put({ orderNo: '200000000000202', placedAt: '2026-11-28', scannedAt: 1765000000000, listPos: 0 });
+    await old.table('items').put({ id: '200000000000202-0', orderNo: '200000000000202', placedAt: '2026-11-28', name: 'Washing machine cover', qty: 1, unitPrice: 108800, deliveryShare: 0, voucherShare: 0, paid: 108800, status: 'delivered', imageUrl: '', region: 'np' });
     old.close();
 
     const { allReports, reportItems } = await import('../lib/db');

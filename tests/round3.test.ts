@@ -69,10 +69,10 @@ describe('round 4', () => {
   const it2 = (id: string, orderNo: string, placedAt: string) => ({ id, orderNo, placedAt } as Item);
 
   it('sorts like Daraz: newest order first, items in page order', () => {
-    const xs = [it2('217129571546562-1', '217129571546562', '2026-11-13'), it2('217257766946562-1', '217257766946562', '2026-11-28'),
-      it2('217257766946562-0', '217257766946562', '2026-11-28'), it2('217129571546562-0', '217129571546562', '2026-11-13'),
-      it2('217129571346562-0', '217129571346562', '2026-11-13')];
-    expect(xs.sort(byDarazOrder).map((x) => x.id)).toEqual(['217257766946562-0', '217257766946562-1', '217129571546562-0', '217129571546562-1', '217129571346562-0']);
+    const xs = [it2('200000000000101-1', '200000000000101', '2026-11-13'), it2('200000000000202-1', '200000000000202', '2026-11-28'),
+      it2('200000000000202-0', '200000000000202', '2026-11-28'), it2('200000000000101-0', '200000000000101', '2026-11-13'),
+      it2('200000000000050-0', '200000000000050', '2026-11-13')];
+    expect(xs.sort(byDarazOrder).map((x) => x.id)).toEqual(['200000000000202-0', '200000000000202-1', '200000000000101-0', '200000000000101-1', '200000000000050-0']);
   });
 
   it('refunded or cancelled badge wins over delivered; buttons are ignored', () => {
@@ -88,7 +88,7 @@ describe('round 4', () => {
       <div><span>Subtotal (1 Items)</span><span>Rs. 1,088</span></div><div><span>Total</span><span>Rs. 1,088</span></div>
       <section><h3>Just For You</h3><div class="row"><img src="//img.drz.lazcdn.com/p/b.jpg"><div class="title">Shoe washing machine bag</div><div>Rs. 299</div></div></section>
     </body>`, 'text/html');
-    const p = parseOrderDetail(doc, '217257766946562')!;
+    const p = parseOrderDetail(doc, '200000000000202')!;
     expect(p.items.map((i) => i.name)).toEqual(['Top load washing machine cover']);
   });
 

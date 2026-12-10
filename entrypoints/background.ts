@@ -1,3 +1,4 @@
+import { openReportPanel } from '@/lib/browser';
 import { SCAN_HASH, TIMING } from '@/lib/config';
 import { clearAll, clearStage, commitStage, db, deleteReport, getScanState, latestReport, reportItems, reportOrders, stageOrder } from '@/lib/db';
 import type { KnownOrders, ReportData, ResumeState, SavedOrder, ScanBase, StartResult, ToBackground } from '@/lib/messages';
@@ -173,11 +174,13 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       return { ok: true };
 
     case 'panel:open': {
-      // Must run straight from the click that sent this message.
+      // Must run straight from the click that sent this message. Firefox
+      // doesn't count a message as a click, so there the page says to use the
+      // extension's icon instead.
       const windowId = sender.tab?.windowId;
       if (windowId == null) return { ok: false };
       try {
-        await chrome.sidePanel.open({ windowId });
+        await openReportPanel(windowId);
         return { ok: true };
       } catch {
         return { ok: false };

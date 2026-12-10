@@ -23,11 +23,11 @@ describe('order numbers from background data', () => {
 
 describe('orders vs items', () => {
   it('uses tradeOrderId and ignores per-item orderIds when both exist', () => {
-    const data = { orders: [{ tradeOrderId: '217257766946562', items: [{ orderId: '217257766946563' }, { orderId: '217257766946564' }] }] };
-    expect(orderIdsIn(data)).toEqual(['217257766946562']);
+    const data = { orders: [{ tradeOrderId: '200000000000202', items: [{ orderId: '200000000000203' }, { orderId: '200000000000204' }] }] };
+    expect(orderIdsIn(data)).toEqual(['200000000000202']);
   });
   it('falls back to orderId when no tradeOrderId exists', () => {
-    expect(orderIdsIn({ list: [{ orderId: '217257766946562' }] })).toEqual(['217257766946562']);
+    expect(orderIdsIn({ list: [{ orderId: '200000000000202' }] })).toEqual(['200000000000202']);
   });
 });
 
@@ -36,11 +36,11 @@ import { orderScope } from '../lib/daraz/net';
 describe('products stay with their order', () => {
   it('scopes a list response to one order', () => {
     const list = { orders: [
-      { tradeOrderId: '217257766946562', items: [{ title: 'Washing machine cover', pic: '//x/a.jpg' }] },
-      { tradeOrderId: '217129571546562', items: [{ title: 'Shoe washing bag', pic: '//x/b.jpg' }, { title: 'Laundry bag', pic: '//x/c.jpg' }] }
+      { tradeOrderId: '200000000000202', items: [{ title: 'Washing machine cover', pic: '//x/a.jpg' }] },
+      { tradeOrderId: '200000000000101', items: [{ title: 'Shoe washing bag', pic: '//x/b.jpg' }, { title: 'Laundry bag', pic: '//x/c.jpg' }] }
     ] };
-    expect(JSON.stringify(orderScope(list, '217257766946562'))).not.toContain('Shoe washing bag');
-    expect(JSON.stringify(orderScope(list, '217257766946562'))).toContain('Washing machine cover');
+    expect(JSON.stringify(orderScope(list, '200000000000202'))).not.toContain('Shoe washing bag');
+    expect(JSON.stringify(orderScope(list, '200000000000202'))).toContain('Washing machine cover');
     expect(orderScope(list, '999999999999')).toBeNull();
   });
 });

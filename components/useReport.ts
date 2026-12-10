@@ -7,7 +7,7 @@ import type { Item, LiveScan, Report, ScanStart, ScanState } from '@/lib/types';
 import type { StartResult } from '@/lib/messages';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
-import { DEFAULT_REGION, isOrdersList, regionById, regionOfUrl, type Region } from '@/lib/regions';
+import { DEFAULT_REGION, isOrdersList, ORDER_PAGE_MATCHES, regionById, regionOfUrl, type Region } from '@/lib/regions';
 
 /** Opens "How it works & privacy" in a new tab. */
 export const openPrivacy = () => chrome.tabs.create({ url: chrome.runtime.getURL('/privacy.html' as never) });
@@ -95,6 +95,27 @@ export function useLiveScan(): LiveScan | null {
   return live;
 }
 
+
+/**
+ * Whether the extension may read the Daraz order sites. Chrome and Edge grant
+ * this at install; Firefox users can switch it off per site, and then a scan
+ * can't run. `request` asks again (it must come from a click).
+ */
+export function useHostAccess() {
+  const [granted, setGranted] = useState(true);
+  useEffect(() => {
+    const check = () => void chrome.permissions.contains({ origins: ORDER_PAGE_MATCHES }).then(setGranted, () => setGranted(true));
+    check();
+    chrome.permissions.onAdded?.addListener(check);
+    chrome.permissions.onRemoved?.addListener(check);
+    return () => {
+      chrome.permissions.onAdded?.removeListener(check);
+      chrome.permissions.onRemoved?.removeListener(check);
+    };
+  }, []);
+  const request = () => chrome.permissions.request({ origins: ORDER_PAGE_MATCHES }).then(setGranted, () => false);
+  return { granted, request };
+}
 
 /**
  * Whether the active tab in this window is Daraz's My Orders page, the only

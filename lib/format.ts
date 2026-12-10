@@ -27,3 +27,12 @@ export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const isoDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Removes what could identify someone from diagnostic text before it's shown
+ * or copied for a public bug report: order numbers and other long numbers
+ * (phone numbers, IDs) and email addresses. Prices and dates stay; they're
+ * what's needed to fix parsing.
+ */
+export const redactForSharing = (text: string) =>
+  text.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]').replace(/\d{9,}/g, '[number]');

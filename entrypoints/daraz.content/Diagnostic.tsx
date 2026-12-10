@@ -1,8 +1,13 @@
 import { useState } from 'react';
+import { redactForSharing } from '@/lib/format';
 
-/** What the scan saw, so it can be shared to fix the parser. Holds no names or addresses. */
-export function Diagnostic({ text, summary = 'What the scan saw' }: { text: string; summary?: string }) {
+/**
+ * What the scan saw, so it can be shared to fix the parser. Holds no names or
+ * addresses, and order numbers, other long numbers and emails are redacted.
+ */
+export function Diagnostic({ text: raw, summary = 'What the scan saw' }: { text: string; summary?: string }) {
   const [copied, setCopied] = useState(false);
+  const text = redactForSharing(raw);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
