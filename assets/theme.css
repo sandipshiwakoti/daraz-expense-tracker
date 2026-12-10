@@ -14,7 +14,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--i
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-tile { flex: none; border-radius: 9px; background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-xs); display: flex; align-items: center; justify-content: center; }
+.brand-logo { flex: none; display: block; }
 .brand-name { font-family: var(--font-logo); font-weight: 700; font-size: 18px; line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap; }
 
 .btn { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border-radius: 8px; font-weight: 600; font-size: 15px; text-decoration: none; border: 0; transition: background .15s, border-color .15s; }

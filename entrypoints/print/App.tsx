@@ -24,7 +24,7 @@ export function App() {
   return (
     <main className="sheet">
       <header className="head">
-        <Brand tile={48} mark={32} fontSize={24} />
+        <Brand tile={48} fontSize={24} />
         <button className="btn btn-primary no-print" onClick={() => window.print()}>Save as PDF</button>
       </header>
       <h1 className="title">{label}{query ? `, matching "${query}"` : ''}</h1>

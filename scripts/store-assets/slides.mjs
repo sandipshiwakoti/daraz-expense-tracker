@@ -107,7 +107,7 @@ export function slideHtml(s, width = 1280, height = 800) {
   body { margin: 0; width: ${width}px; height: ${height}px; overflow: hidden; background: ${t.bg}; color: ${t.ink}; font-family: 'F', system-ui, sans-serif; position: relative; }
   .copy { position: absolute; left: ${wide ? 72 : 64}px; top: 0; bottom: 0; width: ${copyW - (wide ? 72 : 64) - 24}px; display: flex; flex-direction: column; justify-content: center; }
   .brand { display: flex; align-items: center; gap: 12px; margin-bottom: ${wide ? 22 : 30}px; }
-  .brand .tile { width: 46px; height: 46px; border-radius: 12px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .brand .logo { display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
   .brand span { font-weight: 700; font-size: 18px; letter-spacing: -0.015em; }
   .eyebrow { align-self: flex-start; margin: 0 0 16px; padding: 6px 12px; border-radius: 999px; background: ${t.eyebrowBg}; color: ${t.eyebrow}; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
   h1 { font-weight: 800; font-size: ${wide ? 50 : 50}px; line-height: 1.06; margin: 0 0 20px; letter-spacing: -0.035em; }
@@ -130,7 +130,7 @@ export function slideHtml(s, width = 1280, height = 800) {
   .callout.save i { background: #12A150; }
 </style></head><body>
   <div class="copy">
-    <div class="brand"><div class="tile"><img src="/icons/mark.svg" width="30" height="30" alt=""></div><span>Daraz Expense Tracker</span></div>
+    <div class="brand"><img class="logo" src="/icons/logo.svg" width="46" height="46" alt=""><span>Daraz Expense Tracker</span></div>
     ${s.eyebrow ? `<div class="eyebrow">${s.eyebrow}</div>` : ''}
     <h1>${marked(s.title)}</h1>
     <p>${s.body}</p>

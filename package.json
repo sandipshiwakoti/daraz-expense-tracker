@@ -1,7 +1,7 @@
 {
   "name": "daraz-expense-tracker",
   "description": "See what you've really spent on Daraz, including delivery fees and vouchers.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -28,6 +28,7 @@
     "test": "vitest run",
     "postinstall": "wxt prepare && node scripts/copy-flags.mjs",
     "flags": "node scripts/copy-flags.mjs",
+    "icons": "node scripts/make-icons.mjs",
     "store-assets": "node scripts/store-assets/make.mjs",
     "store-preview": "node scripts/store-assets/preview.mjs"
   },

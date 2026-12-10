@@ -24,13 +24,11 @@ export function RegionName({ region, height = 12 }: { region: Region; height?: n
   );
 }
 
-/** The logo: receipt mark in a tile, with the name. */
-export function Brand({ tile = 40, mark = 26, fontSize }: { tile?: number; mark?: number; fontSize?: number }) {
+/** The logo (public/icons/logo.svg: a receipt with rising bars on an orange tile), with the name. */
+export function Brand({ tile = 40, fontSize }: { tile?: number; fontSize?: number }) {
   return (
     <div className="brand">
-      <div className="brand-tile" style={{ width: tile, height: tile, borderRadius: Math.round(tile * 0.27) }}>
-        <Icon name="mark" size={mark} />
-      </div>
+      <Icon name="logo" size={tile} className="brand-logo" />
       <span className="brand-name" style={fontSize ? { fontSize } : undefined}>Daraz Expense Tracker</span>
     </div>
   );

@@ -107,7 +107,7 @@ export function App() {
       <main className="popup">
         <Brand />
         <div className="hero">
-          <Icon name="mark-hero" size={120} />
+          <Icon name="logo" size={120} />
         </div>
         <h1 className="title">See what you've really spent on Daraz</h1>
         <p className="lead">Reads each order's details, including delivery fees and vouchers. Everything stays in your browser.</p>

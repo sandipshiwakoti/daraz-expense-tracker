@@ -99,14 +99,19 @@ No, I am not using remote code. All JavaScript is bundled in the package; the ex
 
 ### Data usage
 
-Which user data does the extension collect? **None.** Leave every category unchecked.
+The Chrome Web Store requires disclosing data an extension handles **even when it is only processed or stored on the user's device** ([User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)). Check exactly these:
 
-_Why: the Chrome Web Store counts data as collected when it is transmitted off the user's device. This extension reads purchase history (product names, prices, order dates, order numbers, statuses) only to display the user's own report, and stores it only in the browser's local storage (IndexedDB). It is never transmitted to the developer or any third party._
+- [x] **Financial and payment information**: purchase history (products, prices, delivery fees, vouchers, payment status) is read and stored locally to build the report
+- [x] **Website content**: product names, photos and order details are read from the user's Daraz order pages
+
+Leave the rest unchecked: no personally identifiable information (names, addresses, phone numbers and emails are never stored), no health, authentication, personal communications, location, web history or user activity.
 
 Certify all three:
 - [x] I do not sell or transfer user data to third parties, outside of the approved use cases
 - [x] I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - [x] I do not use or transfer user data to determine creditworthiness or for lending purposes
+
+_The same applies to Microsoft Edge Add-ons, whose form mirrors Chrome's. Firefox is different: it counts only data transmitted off the device, so the Firefox manifest declares `data_collection_permissions: none`._
 
 ### Privacy policy URL
 https://github.com/sandipshiwakoti/daraz-expense-tracker/blob/main/PRIVACY.md

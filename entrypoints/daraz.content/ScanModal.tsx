@@ -121,7 +121,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
       <div className="dialog" role="dialog" aria-modal="true" aria-label="Daraz Expense Tracker" tabIndex={-1} ref={dialogRef}>
         <div className="left">
           <div className="head-row">
-            <Brand tile={52} mark={34} fontSize={26} />
+            <Brand tile={52} fontSize={26} />
             {(v.phase === 'prep' || v.phase === 'reading') && (
               <button className="btn outline small" disabled={stopping} onClick={() => { setStopping(true); scanner.stop(); }}>
                 {v.phase === 'prep' ? (stopping ? 'Cancelling…' : 'Cancel') : stopping ? 'Pausing…' : 'Pause'}

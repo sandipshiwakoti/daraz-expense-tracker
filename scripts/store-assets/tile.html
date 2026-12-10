@@ -9,14 +9,15 @@
          background: radial-gradient(circle at 1.5px 1.5px, rgba(255,255,255,.2) 1.5px, transparent 0) 0 0 / 18px 18px, linear-gradient(135deg, #FF7A2F 0%, #F85606 50%, #D94A05 100%); }
   body::after { content: ''; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.12); }
   .row { position: relative; display: flex; align-items: center; gap: 12px; }
-  .tile { width: 50px; height: 50px; border-radius: 13px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(80,25,0,.3); }
+  /* On the orange background, a white ring keeps the orange logo distinct. */
+  .logo { display: block; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(80,25,0,.3); }
   .name { font-weight: 700; font-size: 21px; letter-spacing: -0.015em; }
   h1 { position: relative; font-weight: 800; font-size: 27px; line-height: 1.1; letter-spacing: -0.035em; margin: 20px 0 10px; }
   p { position: relative; margin: 0; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.88); }
 </style>
 </head>
 <body>
-  <div class="row"><div class="tile"><img src="/icons/mark.svg" width="33" height="33" alt="" /></div><span class="name">Daraz Expense Tracker</span></div>
+  <div class="row"><img class="logo" src="/icons/logo.svg" width="52" height="52" alt="" /><span class="name">Daraz Expense Tracker</span></div>
   <h1>What you really spent on Daraz</h1>
   <p>Delivery and vouchers included. Private by design.</p>
 </body>

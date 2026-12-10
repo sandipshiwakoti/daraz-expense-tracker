@@ -7,7 +7,7 @@ export function App() {
   const sites = REGIONS.map((r) => `my.${r.domain}`);
   return (
     <main className="doc">
-      <Brand tile={48} mark={32} fontSize={24} />
+      <Brand tile={48} fontSize={24} />
       <h1>How it works, and what it never does</h1>
       <p className="lead">
         Daraz Expense Tracker calculates what you have spent on Daraz from your own order pages, and keeps the results in this browser.

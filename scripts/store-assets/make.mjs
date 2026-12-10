@@ -116,9 +116,9 @@ try {
   for (const s of slides) await render(slideHtml(s), 1280, 800, s.file);
   await render(slideHtml(marquee, 1400, 560), 1400, 560, marquee.file);
   await render(readFileSync(join(site, 'tile.html'), 'utf8'), 440, 280, 'promo-small-440x280.png');
-  // Store logo for Microsoft Edge Add-ons, which asks for 300×300: the mark on a white rounded tile.
+  // Store logo for Microsoft Edge Add-ons, which asks for 300×300.
   await render(
-    `<!doctype html><html><body style="margin:0;width:300px;height:300px;background:transparent"><div style="width:300px;height:300px;border-radius:64px;background:#fff;display:flex;align-items:center;justify-content:center"><img src="/icons/mark.svg" width="200" height="200"></div></body></html>`,
+    `<!doctype html><html><body style="margin:0;width:300px;height:300px;background:transparent"><img src="/icons/logo.svg" width="300" height="300"></body></html>`,
     300,
     300,
     'logo-300x300.png'

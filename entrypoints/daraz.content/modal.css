@@ -31,7 +31,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand-tile { flex: none; background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-xs); display: flex; align-items: center; justify-content: center; }
+.brand-logo { flex: none; display: block; }
 .brand-name { font-family: var(--font-logo); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap; }
 
 .body { margin-top: 18px; }

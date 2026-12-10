@@ -8,8 +8,7 @@ import type { RegionId } from './regions';
 export type StateKind = 'empty' | 'captcha' | 'login' | 'network' | 'blocked';
 
 export type IconName =
-  | 'mark'
-  | 'mark-hero'
+  | 'logo'
   | 'export'
   | 'more'
   | 'list'
