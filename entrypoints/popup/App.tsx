@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Brand, Flag, Icon } from '@/components/Icon';
 import { MonthBars } from '@/components/MonthBars';
+import { PausedScan } from '@/components/PausedScan';
 import { openPrivacy, useReport, useScanActions } from '@/components/useReport';
 import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { countText, last12Months, paidOf } from '@/lib/report';
-import type { ScanMode } from '@/lib/types';
+import type { ScanStart } from '@/lib/types';
 
 export function App() {
   const { loading, report, items, scan, lastScanAt, region } = useReport();
@@ -14,7 +15,7 @@ export function App() {
 
   if (loading) return <main className="popup" aria-busy="true" />;
 
-  const start = async (mode: ScanMode) => {
+  const start = async (mode: ScanStart) => {
     await scanner.start(mode);
     window.close();
   };
@@ -46,7 +47,7 @@ export function App() {
     return <p className="hint" id="scan-hint">{idle}</p>;
   };
 
-  const actions = (label: string, mode: ScanMode) => (
+  const actions = (label: string, mode: ScanStart) => (
     <>
       <button className="btn btn-primary push" onClick={openReport}>
         Open full report
@@ -55,6 +56,10 @@ export function App() {
         {scanner.running ? 'Scanning…' : label}
       </button>
     </>
+  );
+
+  const pausedCard = scanner.paused && !scanner.running && (
+    <PausedScan paused={scanner.paused} onContinue={() => void start('resume')} onDiscard={scanner.discard} />
   );
 
   const privacy = (
@@ -78,6 +83,7 @@ export function App() {
         </div>
         <h1 className="title">See what you've really spent on Daraz</h1>
         <p className="lead">Reads each order's details, including delivery fees and vouchers. Everything stays in your browser.</p>
+        {pausedCard}
         {actions('Scan my orders', 'full')}
         {hint(
           scanner.tabRegion ? (
@@ -99,6 +105,7 @@ export function App() {
   return (
     <main className="popup">
       <Brand />
+      {pausedCard}
       <section className="card" aria-label="Spending summary">
         <div className="muted small place">
           {place && <Flag region={place} />}

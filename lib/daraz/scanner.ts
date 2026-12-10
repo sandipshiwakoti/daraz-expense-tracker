@@ -6,12 +6,12 @@
  */
 import { MAX_LIST_PAGES, READ_GAP, RECENT_DAYS, TIMING } from '../config';
 import { darazUrls, DEFAULT_REGION, isOrdersList, LOGIN_URL_RE, regionOfUrl, type Region } from '../regions';
-import type { KnownOrders, ReportData, SavedOrder, ScanBase } from '../messages';
+import type { KnownOrders, ReportData, ResumeState, SavedOrder, ScanBase } from '../messages';
 import { send } from '../messages';
 import { plural } from '../format';
 import { durationText, EST_MS_PER_ORDER } from '../insights';
 import { isCounted, needsRead } from '../spend';
-import type { Item, ParsedOrder, ScanMode } from '../types';
+import type { Item, ParsedOrder, ScanMode, ScanStart } from '../types';
 import { capturedPayloads, idsSince, netMark, payloadShapes, productsFromPayloads, startNetCapture } from './net';
 import { allowedPage, BlockedUrlError, clearVisits, clickNextPage, openInFrame, readPage, safeImageUrl } from './guard';
 import { describePage, describePager, detectBlock, findNextPage, isPlaceholder, listIsEmpty, orderIdsInScripts, parseOrderDetail, parseOrderList, reconcilePrices, type Block } from './parser';
@@ -25,7 +25,8 @@ export interface Tick {
 }
 
 export interface ScanView {
-  phase: 'prep' | 'reading' | 'done' | 'needs' | 'stopped';
+  /** 'paused': Pause pressed mid-read, progress kept; 'stopped': cancelled before any order was read. */
+  phase: 'prep' | 'reading' | 'done' | 'needs' | 'paused' | 'stopped';
   total: number;
   /** 0-based index of the order being read. */
   index: number;
@@ -60,7 +61,7 @@ class BlockError extends Error {
   }
 }
 class LoadError extends Error {}
-/** The user pressed Stop. */
+/** The user pressed Pause (or Cancel, before any order was read). */
 class StopError extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -113,7 +114,7 @@ export class Scanner {
 
   isRunning = () => this.running;
 
-  /** Stop button: finish the current step, keep what's read, and close. */
+  /** Pause button: finish the current step, keep what's read, and close. Continue picks up from the next order. */
   stop() {
     if (this.running) this.stopRequested = true;
     this.retryResolve?.();
@@ -406,46 +407,70 @@ export class Scanner {
 
   // ---------- The run ----------
 
-  async run(mode: ScanMode = 'full') {
+  async run(how: ScanStart = 'full') {
     if (this.running) return;
     this.running = true;
     this.pagingNote = null;
     this.stopRequested = false;
     clearVisits();
     this.set({ ...Scanner.blank() });
+    // Set once the queue is saved: from then on, Pause keeps what's read.
+    let queued = false;
     try {
-      // Update: refresh the latest report, if it's from this Daraz country.
-      // Otherwise (or for Full rescan) read everything into a new report.
-      const base = await send<ScanBase>({ type: 'scan:base' });
-      const updating = mode === 'update' && base.reportId && base.region === this.region.id ? base.reportId : null;
-      this.set({ scanMode: updating ? 'update' : 'full' });
+      // Continue: a paused scan from this Daraz country carries on where it got to.
+      const resume = how === 'resume' ? await send<ResumeState | null>({ type: 'scan:resumeState' }) : null;
+      const mode: ScanMode = how === 'resume' ? 'full' : how;
 
-      const start = 0;
-      const { ids: listIds, complete } = await this.collectOrderList(updating, !!updating && base.listComplete);
-      let queue = listIds;
-      if (updating) {
-        // Only new orders, and ones that could still change.
-        const { known } = await send<KnownOrders>({ type: 'scan:known', orderNos: listIds, reportId: updating });
-        queue = listIds.filter((id) => needsRead(known[id], RECENT_DAYS));
-        this.set({ upToDate: listIds.length - queue.length });
+      let queue: string[];
+      let start = 0;
+      let previews = new Map<string, { name: string; imageUrl: string }[]>();
+      const seen = new Set<string>();
+      if (resume && resume.region === this.region.id) {
+        queue = resume.orderQueue;
+        start = Math.min(resume.position, queue.length);
+        queued = true;
+        await send({ type: 'scan:resumed' });
+        const ticks: Tick[] = queue.map((orderNo, i) => {
+          const r = resume.read[i];
+          return r ? { orderNo: r.orderNo, paid: r.paid, month: r.month } : { orderNo, paid: null, month: null };
+        });
+        resume.read.forEach((r) => r && seen.add(r.orderNo));
+        const readItems = resume.items.slice().sort((a, b) => (a.listPos ?? 0) - (b.listPos ?? 0));
+        this.set({ scanMode: resume.mode, phase: 'reading', total: queue.length, ticks, index: start, readItems, etaMs: (queue.length - start) * EST_MS_PER_ORDER });
+        this.log(`Continuing from order ${start + 1} of ${queue.length}`);
+      } else {
+        // Update: refresh the latest report, if it's from this Daraz country.
+        // Otherwise (or for Full rescan) read everything into a new report.
+        const base = await send<ScanBase>({ type: 'scan:base' });
+        const updating = mode === 'update' && base.reportId && base.region === this.region.id ? base.reportId : null;
+        this.set({ scanMode: updating ? 'update' : 'full' });
+
+        const { ids: listIds, complete } = await this.collectOrderList(updating, !!updating && base.listComplete);
+        queue = listIds;
+        if (updating) {
+          // Only new orders, and ones that could still change.
+          const { known } = await send<KnownOrders>({ type: 'scan:known', orderNos: listIds, reportId: updating });
+          queue = listIds.filter((id) => needsRead(known[id], RECENT_DAYS));
+          this.set({ upToDate: listIds.length - queue.length });
+        }
+        // Photos and names from the list's data, so each order shows while its page opens.
+        previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: safeImageUrl(p.imageUrl) }))]));
+        await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: listIds, mode: updating ? 'update' : 'full', baseReportId: updating, region: this.region.id, listComplete: complete });
+        queued = true;
+        const estimate = queue.length * EST_MS_PER_ORDER;
+        this.log(
+          updating
+            ? queue.length
+              ? `${plural(queue.length, 'new or changed order')} to read, ${durationText(estimate)}; the rest are up to date`
+              : 'Everything is already up to date'
+            : `Order list done: ${queue.length} orders to read, ${durationText(estimate)}`
+        );
+
+        const ticks: Tick[] = queue.map((orderNo) => ({ orderNo, paid: null, month: null }));
+        this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start, etaMs: estimate });
       }
-      // Photos and names from the list's data, so each order shows while its page opens.
-      const previews = new Map(queue.map((id) => [id, productsFromPayloads(id).map((p) => ({ name: p.name, imageUrl: safeImageUrl(p.imageUrl) }))]));
-      await send({ type: 'scan:setQueue', orderQueue: queue, listOrder: listIds, mode: updating ? 'update' : 'full', baseReportId: updating, region: this.region.id, listComplete: complete });
-      const estimate = queue.length * EST_MS_PER_ORDER;
-      this.log(
-        updating
-          ? queue.length
-            ? `${plural(queue.length, 'new or changed order')} to read, ${durationText(estimate)}; the rest are up to date`
-            : 'Everything is already up to date'
-          : `Order list done: ${queue.length} orders to read, ${durationText(estimate)}`
-      );
-
-      const ticks: Tick[] = queue.map((orderNo) => ({ orderNo, paid: null, month: null }));
-      this.set({ phase: queue.length ? 'reading' : 'prep', total: queue.length, ticks, index: start, etaMs: estimate });
 
       const began = Date.now();
-      const seen = new Set<string>();
       for (let i = start; i < queue.length; i++) {
         this.checkStop();
         // 1. Opening: the card clears while the page loads.
@@ -491,11 +516,16 @@ export class Scanner {
       this.set({ phase: 'done', report, need: null, diagnostic: this.pagingNote });
     } catch (err) {
       if (err instanceof StopError) {
-        // Stopped: throw away this scan's results; the report stays as it was.
-        await send({ type: 'scan:discard' }).catch(() => {});
         this.hideFrame();
         openInFrame(this.frame, 'about:blank');
-        this.set({ phase: 'stopped', need: null });
+        if (queued) {
+          // Paused: keep what's read and where it got to; Continue carries on.
+          await send({ type: 'scan:pause' }).catch(() => {});
+          this.set({ phase: 'paused', need: null });
+        } else {
+          // Cancelled while finding orders: nothing read yet, nothing to keep.
+          this.set({ phase: 'stopped', need: null });
+        }
         return;
       }
       if (err instanceof BlockedUrlError) {

@@ -52,6 +52,10 @@ _Coming soon._ Once it's published, open the store page, click **Add to Chrome**
 
 > The scan only works on the **My Orders** page. If you're anywhere else, the button stays grey and tells you where to go.
 
+### Pausing and continuing
+
+Need to stop part-way? Click **Pause**. Every order read so far is kept. Click **Continue** on the page, or later open **My Orders** and click **Continue scan** in the extension, and it carries on from the next order. A scan left part-way (tab closed, browser quit) can be continued the same way. **Discard** throws that progress away; your reports are never touched.
+
 ### Keeping it up to date
 
 Come back any time, open **My Orders**, and click **Check new orders**. It only reads new orders and ones that could still change (like an order on the way), so it's quick.
@@ -174,7 +178,7 @@ These rules are enforced in `lib/daraz/guard.ts` and the security policy in `wxt
 | `lib/regions.ts` | Supported countries: addresses, currency, number grouping. Add a country here |
 | `lib/daraz/guard.ts` | The only door to the network: allowed pages, page log, safe clicks |
 | `lib/daraz/parser.ts` | Everything that knows how Daraz pages look |
-| `lib/daraz/scanner.ts` | Scan engine: list → queue → detail pages, Update vs full, stop, checks |
+| `lib/daraz/scanner.ts` | Scan engine: list → queue → detail pages, Update vs full, pause and continue, checks |
 | `lib/status.ts` | Every Daraz status wording → counted or not, and why |
 | `lib/spend.ts` | Spend rules: split delivery and voucher by price; what an Update re-reads |
 | `lib/report.ts` | Periods, month bars, ordering like Daraz's list, CSV |

@@ -53,6 +53,15 @@ export interface Item {
  * reads everything and starts a new report; the old one moves to history.
  */
 export type ScanMode = 'update' | 'full';
+/** How a scan starts: a new one, or carrying on a paused one. */
+export type ScanStart = ScanMode | 'resume';
+
+/** One order the scan has read, for rebuilding its progress bars on Continue. */
+export interface ReadTick {
+  orderNo: string;
+  paid: number;
+  month: number;
+}
 
 export interface ScanState {
   id: 'current';
@@ -68,6 +77,12 @@ export interface ScanState {
   region?: string;
   /** This scan's list read reached the end (or an Update stopped early on a complete report). */
   listComplete?: boolean;
+  /** Set when Pause was pressed; cleared when the scan continues. */
+  pausedAt?: number | null;
+  /** Last time the scan saved an order: a scan that's gone quiet was left mid-way. */
+  lastActiveAt?: number;
+  /** Orders read so far, in queue order. */
+  read?: ReadTick[];
 }
 
 /** One saved report: a full scan, kept up to date by later Update scans. */

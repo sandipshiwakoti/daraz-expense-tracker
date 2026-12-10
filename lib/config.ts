@@ -65,6 +65,8 @@ export const TIMING = {
     scanTokenTtl: 60_000,
     /** A scan that hasn't finished within this is treated as abandoned. */
     scanRunningWindow: 30 * 60_000,
+    /** A scan that hasn't saved an order for this long was left mid-way (tab closed, browser quit): it can be continued. */
+    scanIdleMs: 5 * 60_000,
     /** "Report saved" toast. */
     toastMs: 6_000,
     /** Tips while you wait change this often. */

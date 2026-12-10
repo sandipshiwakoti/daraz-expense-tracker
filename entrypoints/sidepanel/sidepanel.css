@@ -1,5 +1,8 @@
 html, body, #root { height: 100%; }
 .panel { height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
+/* Rows keep their height; only the products list gives way. */
+.panel > * { flex-shrink: 0; }
+.panel > .products { flex-shrink: 1; }
 .grow { flex: 1; min-width: 0; }
 .small { font-size: 13px; }
 .xs { font-size: 12px; }
@@ -136,3 +139,6 @@ html, body, #root { height: 100%; }
 
 /* Focused text fields: darker border (the halo comes from theme.css). */
 .search input:focus-visible, .range input:focus-visible, .sort select:focus-visible { border-color: var(--ink); }
+
+.paused-wrap { margin: 10px 16px 0; }
+.empty + .paused-wrap, .paused-wrap + .empty { margin-top: 12px; }

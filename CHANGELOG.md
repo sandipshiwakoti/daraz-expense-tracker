@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Pause and continue scans.** Pause keeps every order read so far; Continue picks up from the next order, on the page or later from the extension. A scan left part-way can be continued too, or discarded.
+- **Check new orders** (was Update).
+- New look: Daraz orange on neutral greys, one typeface, redesigned scan screens and report.
+
 ## 1.0.0
 
 First release.

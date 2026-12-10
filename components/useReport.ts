@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { byDarazOrder, keptItems } from '@/lib/report';
 import { isCounted } from '@/lib/spend';
-import type { Item, Report, ScanMode, ScanState } from '@/lib/types';
+import type { Item, Report, ScanStart, ScanState } from '@/lib/types';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
 import { DEFAULT_REGION, isOrdersList, regionById, regionOfUrl, type Region } from '@/lib/regions';
@@ -54,16 +54,25 @@ export function useReport(reportId?: string | null): ReportState {
   return data ?? EMPTY;
 }
 
-/** Starts a scan in the active My Orders tab: 'update' (new and changed orders) or 'full'. */
-export const send = (msg: { type: 'scan:start'; mode: ScanMode }) => chrome.runtime.sendMessage(msg);
+/** Starts a scan in the active My Orders tab: 'update' (new and changed orders), 'full', or 'resume' (carry on a paused one). */
+export const send = (msg: { type: 'scan:start'; mode: ScanStart }) => chrome.runtime.sendMessage(msg);
+
+/** Throws away a paused scan's progress. Reports are untouched. */
+export const discardScan = () => chrome.runtime.sendMessage({ type: 'scan:discard' });
 
 /** Deletes one report, or every report and history. */
 export const deleteReport = (id: string) => chrome.runtime.sendMessage({ type: 'report:delete', id });
 export const deleteAllReports = () => chrome.runtime.sendMessage({ type: 'report:deleteAll' });
 
-/** A scan started recently and hasn't finished (stopped scans are deleted). */
+/** A scan is reading orders right now: not finished, not paused, and saved an order recently. */
 export const scanRunning = (scan: ScanState | null) =>
-  !!scan && !scan.finishedAt && Date.now() - scan.startedAt < TIMING.scanRunningWindow;
+  !!scan &&
+  !scan.finishedAt &&
+  !scan.pausedAt &&
+  Date.now() - (scan.lastActiveAt ?? scan.startedAt) < (scan.lastActiveAt ? TIMING.scanIdleMs : TIMING.scanRunningWindow);
+
+/** A scan that was paused, or left mid-way (tab closed, browser quit), and can be continued. */
+export const scanPaused = (scan: ScanState | null): scan is ScanState => !!scan && !scan.finishedAt && scan.orderQueue.length > 0 && !scanRunning(scan);
 
 
 /**
@@ -100,6 +109,7 @@ export function useOrdersTab() {
 export function useScanActions(latest: Report | null, scan: ScanState | null) {
   const ordersTab = useOrdersTab();
   const running = scanRunning(scan);
+  const paused = scanPaused(scan) ? scan : null;
   const tabRegion = regionOfUrl(ordersTab.tab?.url);
   const canScan = ordersTab.onOrders && !running;
   const canUpdate = !!latest && !!tabRegion && latest.region === tabRegion.id;
@@ -111,6 +121,17 @@ export function useScanActions(latest: Report | null, scan: ScanState | null) {
     canUpdate,
     /** Not on My Orders (and nothing running): the buttons explain where to go. */
     needOrdersPage: ordersTab.ready && !ordersTab.onOrders && !running,
-    start: (mode: ScanMode) => send({ type: 'scan:start', mode })
+    start: (mode: ScanStart) => send({ type: 'scan:start', mode }),
+    /** A paused scan: how far it got, and whether it can continue from this tab (same Daraz country). */
+    paused: paused
+      ? {
+          read: paused.position,
+          total: paused.orderQueue.length,
+          at: paused.pausedAt ?? paused.lastActiveAt ?? paused.startedAt,
+          region: regionById(paused.region ?? '') ?? DEFAULT_REGION,
+          canContinue: ordersTab.onOrders && !!tabRegion && tabRegion.id === (paused.region ?? '')
+        }
+      : null,
+    discard: () => discardScan()
   };
 }

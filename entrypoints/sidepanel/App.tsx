@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ConfirmBox } from '@/components/ConfirmBox';
 import { Flag, Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
+import { PausedScan } from '@/components/PausedScan';
 import { deleteReport, useReport, useScanActions } from '@/components/useReport';
 import { exportCsv, exportPdf, exportXlsx } from '@/lib/export';
 import { dateOf, plural, whenText } from '@/lib/format';
@@ -43,6 +44,12 @@ export function App() {
 
   if (loading) return <main className="panel" aria-busy="true" />;
 
+  const pausedCard = scanner.paused && !scanner.running && (
+    <div className="paused-wrap">
+      <PausedScan paused={scanner.paused} onContinue={() => void scanner.start('resume')} onDiscard={scanner.discard} />
+    </div>
+  );
+
   const isLatest = !report || report.id === reports[0]?.id;
   const guide = scanner.needOrdersPage && (
     <div className="guide">
@@ -71,6 +78,7 @@ export function App() {
   if (!report) {
     return (
       <main className="panel">
+        {pausedCard}
         <section className="empty">
           <Icon name="state-empty" size={56} />
           <h1>No receipt yet</h1>
@@ -122,7 +130,7 @@ export function App() {
         </Menu>
         {isLatest && (
           <button
-            className="btn btn-primary btn-sm"
+            className={scanner.paused ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'}
             onClick={() => scanner.start(scanner.canUpdate ? 'update' : 'full')}
             disabled={!scanner.canScan}
             title={!scanner.canScan ? 'Go to My Orders on Daraz first' : scanner.canUpdate ? 'Reads only new orders and ones that could still change, like an order on the way' : 'Scans this Daraz country into a new report'}
@@ -155,6 +163,7 @@ export function App() {
         />
       )}
       {guide && <div className="guide-wrap">{guide}</div>}
+      {pausedCard}
 
       <PeriodPicker period={period} custom={custom} onPeriod={setPeriod} onCustom={setCustom} />
       <Summary

@@ -1,5 +1,5 @@
 import type { KnownOrder } from './spend';
-import type { Item, ParsedOrder, ScanMode } from './types';
+import type { Item, ParsedOrder, ReadTick, ScanMode, ScanStart } from './types';
 
 /** Content script → background */
 export type ToBackground =
@@ -8,17 +8,21 @@ export type ToBackground =
   | { type: 'scan:setQueue'; orderQueue: string[]; listOrder: string[]; mode: ScanMode; baseReportId: string | null; region: string; listComplete: boolean }
   | { type: 'scan:saveOrder'; parsed: ParsedOrder; position: number; requestedNo: string }
   | { type: 'scan:finish' }
+  | { type: 'scan:pause' }
+  | { type: 'scan:resumeState' }
+  | { type: 'scan:resumed' }
+  /** Also from the popup and side panel ("Discard"). */
   | { type: 'scan:discard' }
   | { type: 'scan:checkToken'; token: string }
   | { type: 'report:get'; reportId?: string }
   | { type: 'panel:open' }
   /** Popup or side panel → background */
-  | { type: 'scan:start'; mode: ScanMode }
+  | { type: 'scan:start'; mode: ScanStart }
   | { type: 'report:delete'; id: string }
   | { type: 'report:deleteAll' };
 
 /** Background → content script */
-export type ToContent = { type: 'scan:begin'; mode: ScanMode };
+export type ToContent = { type: 'scan:begin'; mode: ScanStart };
 
 /** The report an Update scan would refresh: the latest one. */
 export interface ScanBase {
@@ -33,6 +37,17 @@ export interface KnownOrders {
 }
 
 export interface SavedOrder {
+  items: Item[];
+}
+
+/** A paused scan to carry on: where it got to, and what it has read. */
+export interface ResumeState {
+  orderQueue: string[];
+  position: number;
+  mode: ScanMode;
+  region: string;
+  read: ReadTick[];
+  /** Items read so far, for the receipt. */
   items: Item[];
 }
 

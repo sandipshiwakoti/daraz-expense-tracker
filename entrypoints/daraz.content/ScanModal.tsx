@@ -15,6 +15,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
   const [toast, setToast] = useState(false);
   const [toastText, setToastText] = useState('');
   const [stopping, setStopping] = useState(false);
+  const [pausedDismissed, setPausedDismissed] = useState(false);
   const [note, setNote] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -22,8 +23,13 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
     const off = scanner.subscribe((next) => {
       setV(next);
       if (next.phase !== 'prep' && next.phase !== 'reading') setStopping(false);
-      if (next.phase === 'stopped') {
-        setToastText("Scan stopped. What's read so far is saved; scanning again continues from here.");
+      if (next.phase !== 'paused') setPausedDismissed(false);
+      if (next.phase === 'paused') {
+        // The paused card stays until Continue or Close.
+        setClosed(true);
+        setToast(false);
+      } else if (next.phase === 'stopped') {
+        setToastText('Scan cancelled. Nothing was read yet, so nothing was saved.');
         setClosed(true);
         setToast(true);
       } else if (next.phase !== 'done') {
@@ -70,6 +76,27 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
     );
   }
 
+  if (closed && v.phase === 'paused' && !pausedDismissed) {
+    const read = v.ticks.filter((t) => t.paid != null).length;
+    return (
+      <div className="float-card paused-card" role="status">
+        <span className="pause-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="16" height="16"><rect x="4" y="3" width="3" height="10" rx="1" /><rect x="9" y="3" width="3" height="10" rx="1" /></svg>
+        </span>
+        <span className="grow">
+          <strong>Scan paused</strong>
+          <span className="paused-sub">
+            {read} of {v.total} orders read and saved. Continue now, or later from the extension.
+          </span>
+        </span>
+        <span className="paused-actions">
+          <button className="btn-light primary" onClick={() => void scanner.run('resume')}>Continue</button>
+          <button className="btn-light" onClick={() => setPausedDismissed(true)}>Close</button>
+        </span>
+      </div>
+    );
+  }
+
   if (closed) {
     return toast ? (
       <div className="float-card dark toast" role="status">
@@ -97,7 +124,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
             <Brand tile={52} mark={34} fontSize={26} />
             {(v.phase === 'prep' || v.phase === 'reading') && (
               <button className="btn outline small" disabled={stopping} onClick={() => { setStopping(true); scanner.stop(); }}>
-                {stopping ? 'Stopping…' : 'Stop scan'}
+                {v.phase === 'prep' ? (stopping ? 'Cancelling…' : 'Cancel') : stopping ? 'Pausing…' : 'Pause'}
               </button>
             )}
           </div>

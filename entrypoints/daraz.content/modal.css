@@ -342,3 +342,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
   .buy img, .buy-ph { width: 40px; height: 40px; }
 }
 @media (max-width: 960px) { .finds { grid-template-columns: 1fr 1fr; } }
+
+/* Paused: a card on the page with Continue, until closed. */
+.paused-card { width: 420px; align-items: flex-start; gap: 12px; animation: print .3s ease-out; }
+.pause-icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--brand-tint); }
+.pause-icon svg { fill: var(--brand-strong); }
+.paused-card strong { display: block; font-size: 16px; }
+.paused-sub { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
+.paused-actions { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.paused-card .btn-light { height: 36px; padding: 0 14px; border: 1px solid var(--border); font-size: 14px; }
+.paused-card .btn-light.primary { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--white); }
+.paused-card .btn-light.primary:hover { background: var(--brand-hover); }

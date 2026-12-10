@@ -1,9 +1,9 @@
 import { SCAN_HASH, TIMING } from '@/lib/config';
 import { clearAll, clearStage, commitStage, db, deleteReport, getScanState, latestReport, reportItems, reportOrders, stageOrder } from '@/lib/db';
-import type { KnownOrders, ReportData, SavedOrder, ScanBase, ToBackground } from '@/lib/messages';
+import type { KnownOrders, ReportData, ResumeState, SavedOrder, ScanBase, ToBackground } from '@/lib/messages';
 import { isOrdersList } from '@/lib/regions';
-import { buildOrder, type KnownOrder } from '@/lib/spend';
-import type { ScanMode } from '@/lib/types';
+import { buildOrder, isCounted, type KnownOrder } from '@/lib/spend';
+import type { ScanStart } from '@/lib/types';
 
 export default defineBackground(() => {
   chrome.runtime.onMessage.addListener((msg: ToBackground, sender, reply) => {
@@ -19,7 +19,7 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
 
     case 'scan:checkToken': {
       // Single use, and only for a minute.
-      const { scanToken } = (await chrome.storage.session.get('scanToken')) as { scanToken?: { token: string; at: number; mode: ScanMode } };
+      const { scanToken } = (await chrome.storage.session.get('scanToken')) as { scanToken?: { token: string; at: number; mode: ScanStart } };
       await chrome.storage.session.remove('scanToken');
       const ok = !!scanToken && scanToken.token === msg.token && Date.now() - scanToken.at < TIMING.scanTokenTtl;
       return { ok, mode: ok ? scanToken!.mode : null };
@@ -53,7 +53,10 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
         mode: msg.mode,
         baseReportId: msg.baseReportId,
         region: msg.region,
-        listComplete: msg.listComplete
+        listComplete: msg.listComplete,
+        pausedAt: null,
+        lastActiveAt: Date.now(),
+        read: []
       });
       return { ok: true };
 
@@ -68,7 +71,14 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       // Held back until the scan finishes. Read under an item's number but the
       // page shows the real order number: replace any copy under the item's number.
       await stageOrder(order, items, msg.requestedNo);
-      await db.scanState.update('current', { position: msg.position });
+      // Progress, so a paused or abandoned scan can carry on from the next order.
+      const read = [...((await getScanState())?.read ?? [])];
+      read[msg.position - 1] = {
+        orderNo: order.orderNo,
+        paid: items.filter((x) => isCounted(x.status)).reduce((a, x) => a + x.paid, 0),
+        month: Number(order.placedAt.slice(5, 7)) - 1
+      };
+      await db.scanState.update('current', { position: msg.position, lastActiveAt: Date.now(), read });
       return { items } satisfies SavedOrder;
     }
 
@@ -86,8 +96,31 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       return { ok: true, reportId };
     }
 
+    case 'scan:pause':
+      // Pause: keep what's read and where the scan got to.
+      await db.scanState.update('current', { pausedAt: Date.now() });
+      return { ok: true };
+
+    case 'scan:resumeState': {
+      // A scan that was paused or left mid-way, with what it has read so far.
+      const st = await getScanState();
+      if (!st || st.finishedAt || !st.orderQueue.length) return null;
+      return {
+        orderQueue: st.orderQueue,
+        position: st.position,
+        mode: st.mode ?? 'full',
+        region: st.region ?? 'np',
+        read: st.read ?? [],
+        items: (await db.stagedItems.toArray()).filter((x) => isCounted(x.status))
+      } satisfies ResumeState;
+    }
+
+    case 'scan:resumed':
+      await db.scanState.update('current', { pausedAt: null, lastActiveAt: Date.now() });
+      return { ok: true };
+
     case 'scan:discard':
-      // Stop: drop everything this scan read. Reports are untouched.
+      // Discard a paused scan (or one stopped before reading any order): drop what it read. Reports are untouched.
       await clearStage();
       await db.scanState.delete('current');
       return { ok: true };
@@ -123,7 +156,7 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
  * Scans the active tab, which must be Daraz's My Orders page; the popup and
  * side panel only offer Scan there.
  */
-async function startScan(mode: ScanMode) {
+async function startScan(mode: ScanStart) {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab?.id || !tab.url || !isOrdersList(tab.url)) return { ok: false, reason: 'not-orders-page' };
   try {

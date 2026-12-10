@@ -5,7 +5,7 @@ import { setMoneyRegion } from '@/lib/money';
 import { ORDER_PAGE_MATCHES, regionOfUrl } from '@/lib/regions';
 import { Scanner } from '@/lib/daraz/scanner';
 import type { ToContent } from '@/lib/messages';
-import type { ScanMode } from '@/lib/types';
+import type { ScanStart } from '@/lib/types';
 import { ScanModal } from './ScanModal';
 import './modal.css';
 
@@ -20,7 +20,7 @@ export default defineContentScript({
     let scanner: Scanner | null = null;
     let mounted: Awaited<ReturnType<typeof createShadowRootUi<Root>>> | null = null;
 
-    const begin = async (mode: ScanMode = 'full') => {
+    const begin = async (mode: ScanStart = 'full') => {
       if (scanner?.isRunning()) return;
       if (!scanner) scanner = new Scanner();
       if (!mounted) {
