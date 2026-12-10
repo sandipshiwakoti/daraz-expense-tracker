@@ -15,6 +15,7 @@ export function History({
   reports,
   viewing,
   canFullScan,
+  scanRunning,
   onView,
   onBack,
   onFullScan
@@ -22,6 +23,8 @@ export function History({
   reports: Report[];
   viewing: string | null;
   canFullScan: boolean;
+  /** A scan is running: deleting now would break the report it's saving into. */
+  scanRunning: boolean;
   onView: (id: string) => void;
   onBack: () => void;
   onFullScan: () => void;
@@ -36,7 +39,13 @@ export function History({
           ← Back
         </button>
         <h1 className="grow">All my reports</h1>
-        <button className="link-btn danger" onClick={() => setConfirm('all')} aria-expanded={confirm === 'all'}>
+        <button
+          className="link-btn danger"
+          onClick={() => setConfirm('all')}
+          aria-expanded={confirm === 'all'}
+          disabled={scanRunning}
+          title={scanRunning ? 'Wait for the scan to finish, or pause it, before deleting' : undefined}
+        >
           Delete all
         </button>
       </header>
@@ -69,7 +78,12 @@ export function History({
                 <button className="btn btn-secondary btn-sm" onClick={() => onView(r.id)}>
                   {r.id === viewing ? 'Viewing' : 'View'}
                 </button>
-                <button className="link-btn" onClick={() => setConfirm(r.id)}>
+                <button
+                  className="link-btn"
+                  onClick={() => setConfirm(r.id)}
+                  disabled={scanRunning}
+                  title={scanRunning ? 'Wait for the scan to finish, or pause it, before deleting' : undefined}
+                >
                   Delete
                 </button>
               </div>

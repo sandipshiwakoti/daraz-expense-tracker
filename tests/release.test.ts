@@ -1,7 +1,7 @@
 /** Checks that fail if a test-only setting or a missing piece would ship. */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAX_LIST_PAGES, SOURCE_CODE_URL } from '../lib/config';
+import { MAX_LIST_PAGES, ONLY_LIST_PAGE, SOURCE_CODE_URL } from '../lib/config';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const config = readFileSync('wxt.config.ts', 'utf8');
@@ -9,6 +9,10 @@ const config = readFileSync('wxt.config.ts', 'utf8');
 describe('release readiness', () => {
   it('reads every page of the order list (no testing page limit)', () => {
     expect(MAX_LIST_PAGES).toBe(Infinity);
+  });
+
+  it('reads every order, not just one test page', () => {
+    expect(ONLY_LIST_PAGE).toBeNull();
   });
 
   it('links to the public source code', () => {

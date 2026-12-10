@@ -65,6 +65,7 @@ export function App() {
         reports={reports}
         viewing={report?.id ?? null}
         canFullScan={scanner.canScan}
+        scanRunning={scanner.running}
         onView={(id) => {
           setSelectedId(id === reports[0].id ? null : id);
           setShowHistory(false);
@@ -99,6 +100,9 @@ export function App() {
   }
 
   const filter = { period, custom, query, reportId: report.id };
+  // Exports are the report: counted products for the period and search, like
+  // the PDF, whichever list (Counted / Not counted) is on screen.
+  const exportRows = applyFilter(items, filter).slice().sort((a, b) => (sort === 'high' ? b.paid - a.paid : 0));
   const showExcludedInList = () => {
     setView('excluded');
     listRef.current?.closest('.products')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -129,7 +133,7 @@ export function App() {
           {(pick) => (
             <>
               <MenuItem title="All my reports" onClick={pick(() => setShowHistory(true))} />
-              <MenuItem title="Delete this report" danger onClick={pick(() => setConfirmDelete(true))} />
+              {!scanner.running && <MenuItem title="Delete this report" danger onClick={pick(() => setConfirmDelete(true))} />}
             </>
           )}
         </Menu>
@@ -201,11 +205,11 @@ export function App() {
         view={view}
         onView={setView}
         exportMenu={
-          <Menu label="Export" title="Export these products" icon={<Icon name="export" size={18} />} disabled={!rows.length} compact>
+          <Menu label="Export" title="Export the counted products for this period" icon={<Icon name="export" size={18} />} disabled={!exportRows.length} compact>
             {(pick) => (
               <>
-                <MenuItem title="CSV" hint="Any spreadsheet app" onClick={pick(() => exportCsv(rows, filter))} />
-                <MenuItem title="Excel" hint=".xlsx with totals" onClick={pick(() => exportXlsx(rows, filter))} />
+                <MenuItem title="CSV" hint="Any spreadsheet app" onClick={pick(() => exportCsv(exportRows, filter))} />
+                <MenuItem title="Excel" hint=".xlsx with totals" onClick={pick(() => exportXlsx(exportRows, filter))} />
                 <MenuItem title="PDF" hint="Printable report" onClick={pick(() => exportPdf(filter))} />
               </>
             )}

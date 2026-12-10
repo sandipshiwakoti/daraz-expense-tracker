@@ -1,11 +1,11 @@
 import type { KnownOrder } from './spend';
-import type { Item, ParsedOrder, ReadTick, ScanMode, ScanStart } from './types';
+import type { Item, OrderPreview, ParsedOrder, ReadTick, ScanMode, ScanStart } from './types';
 
 /** Content script → background */
 export type ToBackground =
   | { type: 'scan:base' }
   | { type: 'scan:known'; orderNos: string[]; reportId: string }
-  | { type: 'scan:setQueue'; orderQueue: string[]; listOrder: string[]; mode: ScanMode; baseReportId: string | null; region: string; listComplete: boolean }
+  | { type: 'scan:setQueue'; orderQueue: string[]; listOrder: string[]; mode: ScanMode; baseReportId: string | null; region: string; listComplete: boolean; previews: Record<string, OrderPreview[]> }
   | { type: 'scan:saveOrder'; parsed: ParsedOrder; position: number; requestedNo: string }
   | { type: 'scan:finish' }
   | { type: 'scan:pause' }
@@ -50,6 +50,8 @@ export interface ResumeState {
   mode: ScanMode;
   region: string;
   read: ReadTick[];
+  /** Product names and photos of the orders still to read. */
+  previews: Record<string, OrderPreview[]>;
   /** Items read so far, for the receipt. */
   items: Item[];
 }

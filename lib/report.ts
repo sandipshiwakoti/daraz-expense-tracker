@@ -133,8 +133,11 @@ export function biggest(xs: Item[]) {
 
 export function toCsv(xs: Item[]): string {
   const cell = (v: string | number) => {
-    const s = String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v);
+    // Text from Daraz (product names) starting with = + - @ would run as a
+    // formula in Excel or Sheets: a leading ' keeps it as plain text.
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?[\d,]+(\.\d+)?$/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const rows: (string | number)[][] = [
     ['Date', 'Order', 'Product', 'Variant', 'Quantity', 'Unit price', 'Delivery share', 'Voucher share', 'You paid']

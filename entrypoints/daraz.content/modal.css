@@ -12,7 +12,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .nowrap { white-space: nowrap; }
 .grow { flex: 1; }
 
-@keyframes beam { 0% { top: 10px } 50% { top: 226px } 100% { top: 10px } }
+@keyframes beam { 0% { top: 10px } 50% { top: 206px } 100% { top: 10px } }
 @keyframes print { from { transform: translateY(-12px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes shimmer { 0%, 100% { opacity: .45 } 50% { opacity: .9 } }
 
@@ -23,23 +23,23 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 }
 /* One fixed height for every step, so finding, reading and done never resize the dialog. */
 .dialog {
-  position: relative; width: min(1120px, 100%); height: min(860px, 100%); overflow: hidden;
+  position: relative; width: min(1240px, 100%); height: min(780px, 100%); overflow: hidden;
   background: var(--paper); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-dialog);
   display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 48px; padding: 0 40px 0 40px; outline: none;
 }
-.left { padding: 28px 0 28px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.left { padding: 24px 0 22px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .head-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-tile { flex: none; background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-xs); display: flex; align-items: center; justify-content: center; }
 .brand-name { font-family: var(--font-logo); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; white-space: nowrap; }
 
-.body { margin-top: 28px; max-width: 600px; }
+.body { margin-top: 18px; }
 .status { margin: 0; font-size: 18px; color: var(--muted); }
-.h-reading { margin: 6px 0 0; font-family: var(--font-num); font-weight: 700; font-size: 36px; line-height: 1.15; letter-spacing: -0.025em; }
+.h-reading { margin: 4px 0 0; font-family: var(--font-num); font-weight: 700; font-size: 32px; line-height: 1.15; letter-spacing: -0.025em; }
 
-.scan-row { margin-top: 28px; display: flex; gap: 28px; }
-.scan-card { position: relative; flex: none; width: 240px; height: 240px; }
+.scan-row { margin-top: 18px; display: flex; gap: 24px; }
+.scan-card { position: relative; flex: none; width: 220px; height: 220px; }
 .stack { position: absolute; inset: 0; border: 1px solid var(--border); border-radius: 14px; }
 .stack.s2 { transform: translate(12px, -12px); background: var(--chip); }
 .stack.s1 { transform: translate(6px, -6px); background: var(--stack); }
@@ -47,7 +47,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .scan-face img.photo { width: 100%; height: 100%; object-fit: contain; padding: 18px; }
 .beam { position: absolute; left: 0; right: 0; top: 10px; height: 3px; background: var(--orange); box-shadow: var(--glow-beam); animation: beam 1.6s ease-in-out infinite; }
 
-.scan-info { flex: 1; min-width: 0; height: 240px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow-xs); }
+.scan-info { flex: 1; min-width: 0; height: 220px; overflow: hidden; display: flex; flex-direction: column; gap: 7px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow-xs); }
 .placed { font-size: 15px; color: var(--muted); }
 .item-line { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }
 .item-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -115,7 +115,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .found-p { margin-top: 6px; padding: 2px 10px; border-radius: 6px; background: var(--chip); font-size: 13px; color: var(--ink); }
 .shim { height: 22px; border-radius: 6px; background: var(--chip); animation: shimmer 1.2s infinite; }
 
-.progress-card { margin-top: 24px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 12px; box-shadow: var(--shadow-xs); }
+.progress-card { margin-top: 16px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 12px; box-shadow: var(--shadow-xs); }
 .where { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; font-weight: 600; }
 .pbar { margin-top: 10px; height: 6px; border-radius: 3px; background: var(--bar-off); overflow: hidden; }
 .pbar span { display: block; height: 100%; border-radius: 3px; background: var(--brand); transition: width .4s ease-out; }
@@ -127,7 +127,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .eta > span { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .eta b { font-weight: 700; color: var(--ink); }
 .eta svg { flex: none; fill: none; stroke: var(--brand-strong); stroke-width: 1.6; stroke-linecap: round; }
-.ticks { position: relative; margin-top: 12px; height: 56px; display: grid; align-items: end; border-bottom: 1px solid var(--border); }
+.ticks { position: relative; margin-top: 10px; height: 48px; display: grid; align-items: end; border-bottom: 1px solid var(--border); }
 .ticks > div:not(.head) { border-radius: 2px 2px 0 0; transition: height .4s ease-out; }
 .tick-labels { margin-top: 8px; height: 16px; display: grid; font-size: 12px; color: var(--muted); }
 .tick-labels > div { position: relative; }
@@ -135,12 +135,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .hint { margin: 20px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
 .hint strong { color: var(--ink); }
 .hint.small { margin-top: 12px; font-size: 13px; }
-.wait { margin-top: 18px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; height: 96px; overflow: hidden; outline: none; }
+.wait { margin-top: 14px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; height: 88px; overflow: hidden; outline: none; }
 .wait:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wait-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wait-kind { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--orange-text); }
 .wait-text { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink); animation: print .35s ease-out; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.now { margin: 16px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now { margin: 12px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .activity { display: flex; flex-direction: column; gap: 8px; }
 .activity ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .activity li { font-size: 15px; color: var(--muted); padding-left: 18px; position: relative; }
@@ -273,7 +273,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .pv-more .pages { max-height: 110px; }
 
 /* Scan complete. */
-.scan-row.finding { height: 320px; }
+.scan-row.finding { height: 290px; }
 .scan-row.finding .scan-info { height: auto; }
 /* The left column fills the dialog; on the done screen the actions sit at the bottom. */
 .left { display: flex; flex-direction: column; }

@@ -93,3 +93,31 @@ describe('parser version', () => {
     expect(needsRead({ placedAt: '2026-06-01', statuses: ['delivered'], parser: 99 }, 30, now)).toBe(false);
   });
 });
+
+describe('items without a status of their own', () => {
+  it("don't take the page-wide status in a mixed order (it reads \"cancelled\" from a neighbour)", () => {
+    const { items } = buildOrder(
+      parsed({
+        status: 'cancelled',
+        items: [
+          { name: 'A', variant: '', qty: 1, unitPrice: 100000, status: 'cancelled', imageUrl: '' },
+          { name: 'B', variant: '', qty: 1, unitPrice: 100000, status: '', imageUrl: '' }
+        ]
+      })
+    );
+    expect(items[1].status).toBe('');
+  });
+
+  it('use the page-wide status when no item has one', () => {
+    const { items } = buildOrder(
+      parsed({
+        status: 'delivered',
+        items: [
+          { name: 'A', variant: '', qty: 1, unitPrice: 100000, status: '', imageUrl: '' },
+          { name: 'B', variant: '', qty: 1, unitPrice: 100000, status: '', imageUrl: '' }
+        ]
+      })
+    );
+    expect(items.map((x) => x.status)).toEqual(['delivered', 'delivered']);
+  });
+});

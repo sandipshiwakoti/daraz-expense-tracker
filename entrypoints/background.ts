@@ -76,7 +76,8 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
         listComplete: msg.listComplete,
         pausedAt: null,
         lastActiveAt: Date.now(),
-        read: []
+        read: [],
+        previews: msg.previews
       });
       return { ok: true };
 
@@ -139,6 +140,7 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
         mode: st.mode ?? 'full',
         region: st.region ?? 'np',
         read: st.read ?? [],
+        previews: st.previews ?? {},
         items: (await db.stagedItems.toArray()).filter((x) => isCounted(x.status))
       } satisfies ResumeState;
     }
@@ -158,11 +160,15 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       return { items: id ? await reportItems(id) : [] } satisfies ReportData;
     }
 
+    // Not while a scan runs: it would save into a report that's gone, or
+    // (Check new orders) save only the orders it re-read.
     case 'report:delete':
+      if (await getLive()) return { ok: false, reason: 'scan-running' };
       await deleteReport(msg.id);
       return { ok: true };
 
     case 'report:deleteAll':
+      if (await getLive()) return { ok: false, reason: 'scan-running' };
       await clearAll();
       return { ok: true };
 

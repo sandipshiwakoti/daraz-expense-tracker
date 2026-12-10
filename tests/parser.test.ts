@@ -111,3 +111,31 @@ describe('next page', () => {
     expect(findNextPage(doc(`<button class="x">Load More</button>`))?.textContent).toBe('Load More');
   });
 });
+
+describe('item status shared by a package', () => {
+  const page = (body: string) =>
+    new DOMParser().parseFromString(
+      `<html><body><div>Order #555</div><div>Placed on 05 Dec 2026</div>${body}<div>Subtotal (2 items)</div><div>Rs. 2,000</div><div>Total</div><div>Rs. 2,000</div></body></html>`,
+      'text/html'
+    );
+  const row = (n: number, extra = '') =>
+    `<div class="item"><img src="https://static-01.daraz.com.np/p/item${n}.jpg" alt="Product number ${n} long name"><div class="title">Product number ${n} long name</div><div>Rs. 1,000</div><div>Qty: 1</div>${extra}</div>`;
+
+  it('two products under one "Delivered" package line both count (no "No status found")', () => {
+    const p = parseOrderDetail(page(`<div class="package"><div class="pkg-head">Package 1 <span>Delivered on 08 Dec 2026</span></div>${row(1)}${row(2)}</div>`), '555')!;
+    expect(p.items.map((i) => i.status)).toEqual(['delivered', 'delivered']);
+  });
+
+  it("a cancelled neighbour's status doesn't leak into a product without one", () => {
+    const p = parseOrderDetail(
+      page(`<div class="package"><div class="pkg-head">Package 1 · Delivered</div>${row(1, '<div>Cancelled</div>')}${row(2)}</div>`),
+      '555'
+    )!;
+    expect(p.items.map((i) => i.status)).toEqual(['cancelled', 'delivered']);
+  });
+
+  it('when only some products show a status and they all agree, the rest take it', () => {
+    const p = parseOrderDetail(page(`<div>${row(1, '<div>Delivered</div>')}</div><div>${row(2)}</div>`), '555')!;
+    expect(p.items.map((i) => i.status)).toEqual(['delivered', 'delivered']);
+  });
+});

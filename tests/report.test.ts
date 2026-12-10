@@ -38,3 +38,12 @@ describe('report', () => {
     expect(toCsv(xs).split('\n')[1]).toBe('2026-12-02,a,"Thing, ""big""",,1,5.00,0.00,0.00,5.00');
   });
 });
+
+describe('CSV safety', () => {
+  it("keeps product names that start with = + - @ as text, not formulas", () => {
+    const x = { id: '1-0', orderNo: '1', placedAt: '2026-11-01', name: '=HYPERLINK("http://x","click")', variant: '+bad', qty: 1, unitPrice: 100, deliveryShare: 0, voucherShare: 0, paid: 100, status: 'delivered', imageUrl: '' };
+    const line = toCsv([x]).split('\n')[1];
+    expect(line).toContain(`"'=HYPERLINK(""http://x"",""click"")"`);
+    expect(line).toContain("'+bad");
+  });
+});

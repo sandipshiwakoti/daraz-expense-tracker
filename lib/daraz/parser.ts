@@ -261,12 +261,16 @@ function amountsFor(lines: string[], label: RegExp, exclude?: RegExp): Paisa[] {
   return out;
 }
 
-/** Text of an element that a person reads as status: buttons and links left out. */
-function statusText(el: Element): string {
+/**
+ * Text of an element that a person reads as status: buttons and links left
+ * out, and anything inside `skip` (other products' rows).
+ */
+function statusText(el: Element, skip: Element[] = []): string {
   const parts: string[] = [];
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (n.parentElement?.closest('button, a, [role="button"], select, option, script, style')) continue;
+    if (skip.some((r) => r.contains(n))) continue;
     const t = (n.textContent || '').replace(/\s+/g, ' ').trim();
     if (t) parts.push(t);
   }
@@ -528,6 +532,35 @@ function applyLeftOutMessages(doc: Document, items: RowItem[]) {
   }
 }
 
+/**
+ * Items whose own row states no status. Daraz groups products into packages
+ * and often prints one status per package ("Package 1 · Delivered"), which
+ * lands inside one product's row but not the others'. Such an item takes the
+ * nearest status around it, ignoring other products' rows so a cancelled
+ * neighbour can't leak in. Failing that, if every item that does have a
+ * status agrees, it takes that one.
+ */
+function fillMissingStatuses(doc: Document, items: RowItem[]) {
+  const rows = items.filter((it) => it._row);
+  for (const it of rows) {
+    if (it.status) continue;
+    const others = rows.filter((o) => o !== it).map((o) => o._row!);
+    for (let el = it._row!.parentElement; el && el !== doc.body; el = el.parentElement) {
+      if (inRecommendations(el)) break;
+      const key = classifyStatus(statusText(el, others)).key;
+      if (key) {
+        it.status = key;
+        break;
+      }
+    }
+  }
+  const known = new Set(items.map((it) => it.status).filter(Boolean));
+  if (known.size === 1) {
+    const [only] = known;
+    items.forEach((it) => (it.status ||= only));
+  }
+}
+
 /** True when the items are only the "Order 123" stand-in. */
 export const isPlaceholder = (items: ParsedItem[], orderNo: string) =>
   items.length === 1 && items[0].name === `Order ${orderNo}`;
@@ -585,6 +618,7 @@ export function parseOrderDetail(doc: Document, orderNo: string): ParsedOrder | 
 
   const items: ParsedItem[] = parseItems(doc);
   applyLeftOutMessages(doc, items as RowItem[]);
+  fillMissingStatuses(doc, items as RowItem[]);
   items.forEach((it) => delete (it as RowItem)._row);
   const total = totals.length ? totals[totals.length - 1] : null;
   if (total == null && !items.length) return null;

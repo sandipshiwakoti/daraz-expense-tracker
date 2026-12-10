@@ -1,4 +1,5 @@
 import { parseAmount } from '../money';
+import { classifyStatus, type StatusKey } from '../status';
 import type { ParsedItem } from '../types';
 /**
  * Collects the order responses relayed by entrypoints/daraz-net.content.ts
@@ -136,45 +137,86 @@ function money(v: unknown): number | null {
 export function productsFromPayloads(orderNo: string): ParsedItem[] {
   for (const p of payloads.slice().reverse()) {
     if (!JSON.stringify(p.data).includes(orderNo)) continue;
-    // Only the part of the response that is this order: a list response
-    // holds every order on the page, and their products must not mix.
-    const scope = orderScope(p.data, orderNo);
-    if (!scope) continue;
-    const out: ParsedItem[] = [];
-    const seen = new Set<string>();
-    const walk = (v: unknown, depth: number) => {
-      if (depth > 14 || v == null || typeof v !== 'object') return;
-      if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
-      const o = v as Record<string, unknown>;
-      const keys = Object.keys(o);
-      const tk = keys.find((k) => TITLE_KEY.test(k) && typeof o[k] === 'string' && (o[k] as string).length > 5);
-      const ik = keys.find((k) => IMAGE_KEY.test(k) && typeof o[k] === 'string' && /^(https?:)?\/\//.test(o[k] as string));
-      if (tk && ik) {
-        const name = String(o[tk]).trim();
-        const img = String(o[ik]);
-        const key = name + img;
-        if (!seen.has(key)) {
-          seen.add(key);
-          const pk = keys.find((k) => PRICE_KEY.test(k) && money(o[k]) != null);
-          const qk = keys.find((k) => QTY_KEY.test(k) && Number(o[k]) > 0);
-          const sk = keys.find((k) => SKU_KEY.test(k) && typeof o[k] === 'string');
-          out.push({
-            name,
-            variant: sk ? String(o[sk]) : '',
-            qty: qk ? Number(o[qk]) : 1,
-            unitPrice: pk ? money(o[pk])! : 0,
-            status: typeof o.status === 'string' ? o.status.toLowerCase() : '',
-            imageUrl: img.startsWith('//') ? 'https:' + img : img
-          });
-        }
-        return;
-      }
-      for (const k of keys) walk(o[k], depth + 1);
-    };
-    walk(scope, 0);
+    const out = productsIn(p.data, orderNo);
     if (out.length) return out;
   }
   return [];
+}
+
+const statusKeyOf = (v: unknown) => (typeof v === 'string' ? classifyStatus(v).key : '');
+
+/**
+ * Products of order `orderNo` in one payload. A product's own "status" field
+ * is often not its status (Daraz sends "cancel" for a completed item: the
+ * name of its cancel button). When it isn't a status we recognise, the item
+ * takes its package's status (matched by the item's groupId), else the
+ * order's, when every status the order states agrees.
+ */
+export function productsIn(data: unknown, orderNo: string): ParsedItem[] {
+  // Only the part of the response that is this order: a list response
+  // holds every order on the page, and their products must not mix.
+  const scope = orderScope(data, orderNo);
+  if (!scope) return [];
+
+  // Statuses stated anywhere in the order, and by component id (packages).
+  const byId = new Map<string, StatusKey>();
+  const stated = new Set<StatusKey>();
+  const collect = (v: unknown, depth: number) => {
+    if (depth > 14 || v == null || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.forEach((x) => collect(x, depth + 1));
+    const o = v as Record<string, unknown>;
+    const fields = o.fields as Record<string, unknown> | undefined;
+    const own = statusKeyOf(fields?.status ?? o.status);
+    if (own) {
+      stated.add(own);
+      if (typeof o.id === 'string') byId.set(o.id, own);
+    }
+    for (const k of Object.keys(o)) collect(o[k], depth + 1);
+  };
+  collect(scope, 0);
+  const orderStatus: StatusKey = stated.size === 1 ? [...stated][0] : '';
+
+  const out: ParsedItem[] = [];
+  const seen = new Map<string, ParsedItem>();
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 14 || v == null || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    const o = v as Record<string, unknown>;
+    const keys = Object.keys(o);
+    const tk = keys.find((k) => TITLE_KEY.test(k) && typeof o[k] === 'string' && (o[k] as string).length > 5);
+    const ik = keys.find((k) => IMAGE_KEY.test(k) && typeof o[k] === 'string' && /^(https?:)?\/\//.test(o[k] as string));
+    if (tk && ik) {
+      const name = String(o[tk]).trim();
+      const img = String(o[ik]);
+      const key = name + img;
+      const pkg = typeof o.groupId === 'string' ? byId.get(o.groupId) : undefined;
+      const status = statusKeyOf(o.status) || pkg;
+      const earlier = seen.get(key);
+      // The same product listed twice (e.g. an order summary, then the item
+      // itself): keep the first, but take the status from whichever states one.
+      if (earlier) {
+        if (status && earlier.status === orderStatus) earlier.status = status;
+      } else {
+        const pk = keys.find((k) => PRICE_KEY.test(k) && money(o[k]) != null);
+        const qk = keys.find((k) => QTY_KEY.test(k) && Number(o[k]) > 0);
+        const sk = keys.find((k) => SKU_KEY.test(k) && typeof o[k] === 'string');
+        const item: ParsedItem = {
+          name,
+          variant: sk ? String(o[sk]) : typeof (o.sku as { skuText?: unknown } | undefined)?.skuText === 'string' ? String((o.sku as { skuText: string }).skuText) : '',
+          qty: qk ? Number(o[qk]) : 1,
+          unitPrice: pk ? money(o[pk])! : 0,
+          status: status || orderStatus,
+          imageUrl: img.startsWith('//') ? 'https:' + img : img
+        };
+        seen.set(key, item);
+        out.push(item);
+      }
+      return;
+    }
+    for (const k of keys) walk(o[k], depth + 1);
+  };
+  walk(scope, 0);
+  return out;
 }
 
 /**

@@ -49,14 +49,19 @@ export function buildOrder(p: ParsedOrder, scannedAt = Date.now()): { order: Ord
     region: p.region
   };
 
-  const kept = p.items.filter((it) => isCounted(it.status || p.status));
+  // The page-wide status is read from every item's text at once, so in a mixed
+  // order it says "cancelled" or "refunded". Use it only when no item has a
+  // status of its own; otherwise an item without one stays unknown.
+  const anyOwn = p.items.some((it) => it.status);
+  const statusOf = (it: { status: string }) => it.status || (anyOwn ? '' : p.status);
+  const kept = p.items.filter((it) => isCounted(statusOf(it)));
   const keptSum = kept.reduce((a, it) => a + lineTotal(it), 0) || 1;
   let deliveryLeft = p.deliveryFee;
   let voucherLeft = voucher;
   let keptIndex = 0;
 
   const items: Item[] = p.items.map((it, i) => {
-    const status = it.status || p.status;
+    const status = statusOf(it);
     const base = {
       id: `${p.orderNo}-${i}`,
       orderNo: p.orderNo,

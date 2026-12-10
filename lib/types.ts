@@ -68,6 +68,12 @@ export interface LiveScan {
   at: number;
 }
 
+/** A product as the order list shows it: shown on the scan card while its order's page loads. */
+export interface OrderPreview {
+  name: string;
+  imageUrl: string;
+}
+
 /** One order the scan has read, for rebuilding its progress bars on Continue. */
 export interface ReadTick {
   orderNo: string;
@@ -95,6 +101,8 @@ export interface ScanState {
   lastActiveAt?: number;
   /** Orders read so far, in queue order. */
   read?: ReadTick[];
+  /** Each queued order's product names and photos from the order list, so Continue shows them while pages load. */
+  previews?: Record<string, OrderPreview[]>;
 }
 
 /** One saved report: a full scan, kept up to date by later Update scans. */

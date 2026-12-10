@@ -140,3 +140,5 @@ html, body, #root { height: 100%; }
 
 .paused-wrap { margin: 10px 16px 0; }
 .empty + .paused-wrap, .paused-wrap + .empty { margin-top: 12px; }
+
+.link-btn:disabled { opacity: .45; cursor: default; text-decoration: none; }
