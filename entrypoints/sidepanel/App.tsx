@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { ConfirmBox } from '@/components/ConfirmBox';
-import { Flag, Icon } from '@/components/Icon';
+import { Icon, RegionName } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { PausedScan } from '@/components/PausedScan';
 import { deleteReport, useReport, useScanActions } from '@/components/useReport';
@@ -83,9 +83,15 @@ export function App() {
           <Icon name="state-empty" size={56} />
           <h1>No receipt yet</h1>
           <p>Sign in to Daraz, then scan your orders to see what you've really paid. Nothing leaves your browser.</p>
-          <button className="btn btn-primary" onClick={() => scanner.start('full')} disabled={!scanner.canScan}>
-            {scanner.running ? 'Scanning…' : 'Scan my orders'}
-          </button>
+          {scanner.running ? (
+            <button className="btn btn-primary" onClick={() => void scanner.show()}>
+              Show scan
+            </button>
+          ) : (
+            <button className="btn btn-primary" onClick={() => scanner.start('full')} disabled={!scanner.canScan}>
+              Scan my orders
+            </button>
+          )}
           {guide}
         </section>
       </main>
@@ -104,8 +110,7 @@ export function App() {
         <div className="grow head-info">
           {region && (
             <strong className="region">
-              <Flag region={region} />
-              Daraz {region.name}
+              <RegionName region={region} />
             </strong>
           )}
           <span className="muted xs">
@@ -129,14 +134,20 @@ export function App() {
           )}
         </Menu>
         {isLatest && (
-          <button
-            className={scanner.paused ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'}
-            onClick={() => scanner.start(scanner.canUpdate ? 'update' : 'full')}
-            disabled={!scanner.canScan}
-            title={!scanner.canScan ? 'Go to My Orders on Daraz first' : scanner.canUpdate ? 'Reads only new orders and ones that could still change, like an order on the way' : 'Scans this Daraz country into a new report'}
-          >
-            {scanner.running ? 'Checking…' : scanner.canUpdate ? 'Check new orders' : 'Scan'}
-          </button>
+          scanner.running ? (
+            <button className="btn btn-secondary btn-sm" onClick={() => void scanner.show()} title="A scan is running in another tab. Go to it.">
+              Show scan
+            </button>
+          ) : (
+            <button
+              className={scanner.paused ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'}
+              onClick={() => scanner.start(scanner.canUpdate ? 'update' : 'full')}
+              disabled={!scanner.canScan}
+              title={!scanner.canScan ? 'Go to My Orders on Daraz first' : scanner.canUpdate ? 'Reads only new orders and ones that could still change, like an order on the way' : 'Scans this Daraz country into a new report'}
+            >
+              {scanner.canUpdate ? 'Check new orders' : 'Scan'}
+            </button>
+          )
         )}
       </header>
 

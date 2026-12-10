@@ -244,9 +244,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--focus)
 .pages code { font-family: var(--font-mono); font-size: 11px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .update-note { margin: 0 0 12px; display: inline-block; padding: 6px 12px; border-radius: 8px; background: var(--success-bg); color: var(--success-text); font-size: 14px; font-weight: 600; }
 
-.place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .flag { flex: none; display: block; width: auto; }
-.nowrap-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.region-name { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
 /* Step 1: a bar per order found, previewing step 2. */
 .ticks.preview { margin-top: 14px; height: 44px; align-items: stretch; border-bottom: 0; }

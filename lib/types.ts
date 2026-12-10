@@ -56,6 +56,18 @@ export type ScanMode = 'update' | 'full';
 /** How a scan starts: a new one, or carrying on a paused one. */
 export type ScanStart = ScanMode | 'resume';
 
+/**
+ * The scan running right now, kept in chrome.storage.session: Chrome clears
+ * that on extension reload, update and browser restart, so a scan that died
+ * with them can never look like it's still running.
+ */
+export interface LiveScan {
+  tabId: number;
+  windowId: number;
+  /** Last heartbeat. */
+  at: number;
+}
+
 /** One order the scan has read, for rebuilding its progress bars on Continue. */
 export interface ReadTick {
   orderNo: string;

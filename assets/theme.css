@@ -24,6 +24,10 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--i
 .btn-secondary:hover:not(:disabled) { background: var(--paper); }
 .btn:disabled { opacity: 0.6; cursor: default; }
 
+/* components/Icon RegionName: name, then flag. */
+.region-name { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.region-name .flag { flex: none; display: block; width: auto; }
+
 .num { font-family: var(--font-num); font-weight: 700; letter-spacing: -0.02em; }
 .muted { color: var(--muted); }
 

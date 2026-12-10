@@ -5,7 +5,7 @@ import { isCounted, leftOutReason } from '@/lib/spend';
 import { biggest, countText, deliveryOf, monthGroups, orderCount, paidOf, priceOf, voucherOf } from '@/lib/report';
 import type { Item } from '@/lib/types';
 import type { Region } from '@/lib/regions';
-import { Flag } from '@/components/Icon';
+import { RegionName } from '@/components/Icon';
 import { Diagnostic } from './Diagnostic';
 
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -172,10 +172,7 @@ export function Done({ region, items, all, update, note, diagnostic, onOpen, onR
       </p>
       <p className="lede">
         You've spent on{' '}
-        <span className="nowrap-group">
-          Daraz {region.name}
-          <Flag region={region} height={15} />
-        </span>
+        <RegionName region={region} height={15} />
       </p>
       <h1 className="h-total num" aria-label={rs(total)}>{rs(shown)}</h1>
       <p className="sub">{items.length ? countText(items, true) : 'No completed orders to count yet.'}</p>

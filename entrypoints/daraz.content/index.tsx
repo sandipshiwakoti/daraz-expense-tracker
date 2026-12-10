@@ -64,10 +64,17 @@ export default defineContentScript({
       if (res?.ok) void begin(res.mode ?? 'full');
     }
 
+    // The extension was reloaded, updated or removed: this copy can no longer
+    // save anything. Stop reading, take the dialog down and give the page back
+    // (blur and scroll lock). What was read stays saved; the new copy of the
+    // extension offers Continue.
     ctx.onInvalidated(() => {
+      scanner?.stop();
       mounted?.remove();
       scanner?.destroy();
       document.body.style.removeProperty('filter');
+      document.body.style.removeProperty('transition');
+      document.documentElement.style.removeProperty('overflow');
     });
   }
 });

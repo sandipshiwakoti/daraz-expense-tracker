@@ -53,6 +53,8 @@ export interface ScanView {
   /** While reading the order list: page number and orders found so far. */
   listPage: number;
   listFound: number;
+  /** Why the scan ended without reading (e.g. nothing to continue), for the closing message. */
+  endNote?: string;
 }
 
 class BlockError extends Error {
@@ -74,6 +76,9 @@ export class Scanner {
   private running = false;
   private pagingNote: string | null = null;
   private stopRequested = false;
+  /** Whether the last run saved its queue, so Retry continues it instead of starting over. */
+  private hasQueue = false;
+  private lastHow: ScanStart = 'full';
   /** The Daraz country this tab is on; scans read that country's orders. */
   readonly region: Region = regionOfUrl(location.href) ?? DEFAULT_REGION;
   private readonly urls = darazUrls(this.region);
@@ -138,7 +143,8 @@ export class Scanner {
   /** Called from the "Retry order N" button. */
   retry() {
     if (this.retryResolve) this.retryResolve();
-    else void this.run(); // the order list itself failed: start again (resumes if a queue was saved)
+    // The run ended: continue the saved scan, or (if the order list itself failed) start it again.
+    else void this.run(this.hasQueue ? 'resume' : this.lastHow);
   }
 
   destroy() {
@@ -410,12 +416,18 @@ export class Scanner {
   async run(how: ScanStart = 'full') {
     if (this.running) return;
     this.running = true;
+    this.lastHow = how;
     this.pagingNote = null;
     this.stopRequested = false;
     clearVisits();
     this.set({ ...Scanner.blank() });
     // Set once the queue is saved: from then on, Pause keeps what's read.
     let queued = false;
+    // Tell the extension this scan is alive. If the tab closes or the extension
+    // reloads, the heartbeat stops and the popup offers Continue instead of "Scanning…".
+    const beat = () => void send({ type: 'scan:alive' }).catch(() => {});
+    beat();
+    const heartbeat = setInterval(beat, TIMING.heartbeatMs);
     try {
       // Continue: a paused scan from this Daraz country carries on where it got to.
       const resume = how === 'resume' ? await send<ResumeState | null>({ type: 'scan:resumeState' }) : null;
@@ -425,7 +437,16 @@ export class Scanner {
       let start = 0;
       let previews = new Map<string, { name: string; imageUrl: string }[]>();
       const seen = new Set<string>();
-      if (resume && resume.region === this.region.id) {
+      if (how === 'resume' && (!resume || resume.region !== this.region.id)) {
+        // Nothing to continue here: say so, rather than quietly starting a new scan.
+        this.hideFrame();
+        this.set({
+          phase: 'stopped',
+          endNote: resume ? `That paused scan is for another Daraz country. Open its My Orders page to continue it.` : 'There is no paused scan to continue. Start a new scan from the extension.'
+        });
+        return;
+      }
+      if (resume) {
         queue = resume.orderQueue;
         start = Math.min(resume.position, queue.length);
         queued = true;
@@ -542,7 +563,10 @@ export class Scanner {
         this.set({ diagnostic: String((err as Error)?.stack || err) });
       }
     } finally {
+      clearInterval(heartbeat);
+      this.hasQueue = queued;
       this.running = false;
+      void send({ type: 'scan:ended' }).catch(() => {});
     }
   }
 

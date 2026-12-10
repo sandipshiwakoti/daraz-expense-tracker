@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ConfirmBox } from '@/components/ConfirmBox';
+import { RegionName } from '@/components/Icon';
 import { deleteAllReports, deleteReport } from '@/components/useReport';
 import { dateOf, plural, whenText } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
@@ -96,7 +97,7 @@ function ReportCard({ report: r, latest }: { report: Report; latest: boolean }) 
         {latest ? <span className="tag">Latest</span> : null}
       </div>
       <div className="muted small">
-        Daraz {region.name} · {plural(r.orderCount, 'order')}
+        <RegionName region={region} /> · {plural(r.orderCount, 'order')}
         {r.updates ? ` · updated ${whenText(r.updatedAt)}` : ''}
       </div>
       <div className="num history-total">{formatMoney(r.totalPaid, region)}</div>

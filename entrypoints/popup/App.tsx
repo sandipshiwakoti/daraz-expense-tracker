@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Brand, Flag, Icon } from '@/components/Icon';
+import { Brand, Icon, RegionName } from '@/components/Icon';
 import { MonthBars } from '@/components/MonthBars';
 import { PausedScan } from '@/components/PausedScan';
 import { openPrivacy, useReport, useScanActions } from '@/components/useReport';
@@ -16,7 +16,15 @@ export function App() {
   if (loading) return <main className="popup" aria-busy="true" />;
 
   const start = async (mode: ScanStart) => {
-    await scanner.start(mode);
+    const res = await scanner.start(mode).catch(() => null);
+    if (res && !res.ok) {
+      setNote(res.reason === 'running-elsewhere' ? 'A scan is already running in another tab. Use Show scan to go to it.' : 'Open My Orders on Daraz first.');
+      return;
+    }
+    window.close();
+  };
+  const showScan = async () => {
+    await scanner.show();
     window.close();
   };
   const openReport = async () => {
@@ -52,9 +60,16 @@ export function App() {
       <button className="btn btn-primary push" onClick={openReport}>
         Open full report
       </button>
-      <button className="btn btn-secondary" onClick={() => start(mode)} disabled={!scanner.canScan} aria-describedby="scan-hint">
-        {scanner.running ? 'Scanning…' : label}
-      </button>
+      {scanner.running ? (
+        // A scan really is running (its tab is sending a heartbeat): offer a way to it, not a dead "Scanning…".
+        <button className="btn btn-secondary" onClick={showScan} aria-describedby="scan-hint">
+          Show scan
+        </button>
+      ) : (
+        <button className="btn btn-secondary" onClick={() => start(mode)} disabled={!scanner.canScan} aria-describedby="scan-hint">
+          {label}
+        </button>
+      )}
     </>
   );
 
@@ -87,9 +102,8 @@ export function App() {
         {actions('Scan my orders', 'full')}
         {hint(
           scanner.tabRegion ? (
-            <span className="place">
-              <Flag region={scanner.tabRegion} />
-              Ready to scan your Daraz {scanner.tabRegion.name} orders.
+            <span>
+              Ready to scan your <RegionName region={scanner.tabRegion} /> orders.
             </span>
           ) : (
             'Reads every order on this page and the ones after it.'
@@ -108,8 +122,7 @@ export function App() {
       {pausedCard}
       <section className="card" aria-label="Spending summary">
         <div className="muted small place">
-          {place && <Flag region={place} />}
-          Spent on Daraz{place ? ` ${place.name}` : ''}
+          Spent on {place ? <RegionName region={place} /> : 'Daraz'}
         </div>
         <div className="num total">{rs(paidOf(items))}</div>
         <div className="muted small">{countText(items)}</div>
@@ -135,7 +148,15 @@ export function App() {
               </button>
             </>
           )
-        : hint(scanner.tabRegion && !scanner.canUpdate ? `Scans your Daraz ${scanner.tabRegion.name} orders into a new report.` : 'Reads every order on this page and the ones after it.')}
+        : hint(
+            scanner.tabRegion && !scanner.canUpdate ? (
+              <>
+                Scans your <RegionName region={scanner.tabRegion} /> orders into a new report.
+              </>
+            ) : (
+              'Reads every order on this page and the ones after it.'
+            )
+          )}
       {privacy}
     </main>
   );

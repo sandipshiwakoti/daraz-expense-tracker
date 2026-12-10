@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { byDarazOrder, keptItems } from '@/lib/report';
 import { isCounted } from '@/lib/spend';
-import type { Item, Report, ScanStart, ScanState } from '@/lib/types';
+import type { Item, LiveScan, Report, ScanStart, ScanState } from '@/lib/types';
+import type { StartResult } from '@/lib/messages';
 import { useEffect, useState } from 'react';
 import { setMoneyRegion } from '@/lib/money';
 import { DEFAULT_REGION, isOrdersList, regionById, regionOfUrl, type Region } from '@/lib/regions';
@@ -64,15 +65,35 @@ export const discardScan = () => chrome.runtime.sendMessage({ type: 'scan:discar
 export const deleteReport = (id: string) => chrome.runtime.sendMessage({ type: 'report:delete', id });
 export const deleteAllReports = () => chrome.runtime.sendMessage({ type: 'report:deleteAll' });
 
-/** A scan is reading orders right now: not finished, not paused, and saved an order recently. */
-export const scanRunning = (scan: ScanState | null) =>
-  !!scan &&
-  !scan.finishedAt &&
-  !scan.pausedAt &&
-  Date.now() - (scan.lastActiveAt ?? scan.startedAt) < (scan.lastActiveAt ? TIMING.scanIdleMs : TIMING.scanRunningWindow);
+/**
+ * A scan is running only while its tab keeps sending a heartbeat. Chrome
+ * clears the heartbeat on extension reload, update and browser restart, and
+ * it goes stale within seconds if the tab closes or crashes, so a dead scan
+ * never looks like it's running.
+ */
+export const scanRunning = (live: LiveScan | null, now = Date.now()) => !!live && now - live.at < TIMING.liveStaleMs;
 
-/** A scan that was paused, or left mid-way (tab closed, browser quit), and can be continued. */
-export const scanPaused = (scan: ScanState | null): scan is ScanState => !!scan && !scan.finishedAt && scan.orderQueue.length > 0 && !scanRunning(scan);
+/** A scan that was paused, or left mid-way (tab closed, browser quit, extension reloaded), and can be continued. */
+export const scanPaused = (scan: ScanState | null, live: LiveScan | null, now = Date.now()): scan is ScanState =>
+  !!scan && !scan.finishedAt && scan.orderQueue.length > 0 && !scanRunning(live, now);
+
+/** The running scan's heartbeat, kept current (and re-checked every few seconds, so a stale one drops off). */
+export function useLiveScan(): LiveScan | null {
+  const [live, setLive] = useState<LiveScan | null>(null);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const read = () => chrome.storage.session.get('liveScan').then((r) => setLive((r.liveScan as LiveScan | undefined) ?? null), () => setLive(null));
+    void read();
+    const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => area === 'session' && 'liveScan' in changes && void read();
+    chrome.storage.onChanged.addListener(onChanged);
+    const t = setInterval(() => setTick((n) => n + 1), 5_000);
+    return () => {
+      chrome.storage.onChanged.removeListener(onChanged);
+      clearInterval(t);
+    };
+  }, []);
+  return live;
+}
 
 
 /**
@@ -108,8 +129,9 @@ export function useOrdersTab() {
  */
 export function useScanActions(latest: Report | null, scan: ScanState | null) {
   const ordersTab = useOrdersTab();
-  const running = scanRunning(scan);
-  const paused = scanPaused(scan) ? scan : null;
+  const live = useLiveScan();
+  const running = scanRunning(live);
+  const paused = scanPaused(scan, live) ? scan : null;
   const tabRegion = regionOfUrl(ordersTab.tab?.url);
   const canScan = ordersTab.onOrders && !running;
   const canUpdate = !!latest && !!tabRegion && latest.region === tabRegion.id;
@@ -121,7 +143,13 @@ export function useScanActions(latest: Report | null, scan: ScanState | null) {
     canUpdate,
     /** Not on My Orders (and nothing running): the buttons explain where to go. */
     needOrdersPage: ordersTab.ready && !ordersTab.onOrders && !running,
-    start: (mode: ScanStart) => send({ type: 'scan:start', mode }),
+    start: (mode: ScanStart) => send({ type: 'scan:start', mode }) as Promise<StartResult>,
+    /** Brings the running scan's tab to the front. */
+    show: async () => {
+      if (!live) return;
+      await chrome.tabs.update(live.tabId, { active: true }).catch(() => {});
+      await chrome.windows.update(live.windowId, { focused: true }).catch(() => {});
+    },
     /** A paused scan: how far it got, and whether it can continue from this tab (same Daraz country). */
     paused: paused
       ? {

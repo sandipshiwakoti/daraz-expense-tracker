@@ -64,9 +64,10 @@ export const TIMING = {
     /** A start code in the page address is valid this long. */
     scanTokenTtl: 60_000,
     /** A scan that hasn't finished within this is treated as abandoned. */
-    scanRunningWindow: 30 * 60_000,
-    /** A scan that hasn't saved an order for this long was left mid-way (tab closed, browser quit): it can be continued. */
-    scanIdleMs: 5 * 60_000,
+    /** A running scan tells the extension it's alive this often. */
+    heartbeatMs: 10_000,
+    /** No heartbeat for this long: the scan's tab closed, crashed or lost the extension (reload, update). It can be continued. */
+    liveStaleMs: 30_000,
     /** "Report saved" toast. */
     toastMs: 6_000,
     /** Tips while you wait change this often. */

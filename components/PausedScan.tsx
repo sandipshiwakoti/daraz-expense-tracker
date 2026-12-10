@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ConfirmBox } from '@/components/ConfirmBox';
+import { RegionName } from '@/components/Icon';
 import { plural, whenText } from '@/lib/format';
 import type { Region } from '@/lib/regions';
 
@@ -55,7 +56,11 @@ export function PausedScan({ paused, onContinue, onDiscard }: { paused: PausedIn
       <p className="paused-note">
         {paused.canContinue
           ? 'Carries on from the next order. Starting a new scan discards this one.'
-          : `Open My Orders on Daraz ${paused.region.name} to continue.`}
+          : (
+            <>
+              Open My Orders on <RegionName region={paused.region} /> to continue.
+            </>
+          )}
       </p>
     </section>
   );

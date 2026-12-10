@@ -134,8 +134,6 @@ html, body, #root { height: 100%; }
 .top-confirm { margin: 10px 16px 0; }
 .menu button.danger strong { color: var(--danger); }
 
-.flag { flex: none; display: block; width: auto; }
-.head-info .region { display: inline-flex; align-items: center; gap: 5px; }
 
 /* Focused text fields: darker border (the halo comes from theme.css). */
 .search input:focus-visible, .range input:focus-visible, .sort select:focus-visible { border-color: var(--ink); }

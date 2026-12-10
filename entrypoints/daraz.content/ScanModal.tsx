@@ -29,7 +29,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
         setClosed(true);
         setToast(false);
       } else if (next.phase === 'stopped') {
-        setToastText('Scan cancelled. Nothing was read yet, so nothing was saved.');
+        setToastText(next.endNote ?? 'Scan cancelled. Nothing was read yet, so nothing was saved.');
         setClosed(true);
         setToast(true);
       } else if (next.phase !== 'done') {

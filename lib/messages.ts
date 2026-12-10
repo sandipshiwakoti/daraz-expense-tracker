@@ -9,6 +9,9 @@ export type ToBackground =
   | { type: 'scan:saveOrder'; parsed: ParsedOrder; position: number; requestedNo: string }
   | { type: 'scan:finish' }
   | { type: 'scan:pause' }
+  /** Heartbeat while a scan runs; 'scan:ended' when it stops for any reason. */
+  | { type: 'scan:alive' }
+  | { type: 'scan:ended' }
   | { type: 'scan:resumeState' }
   | { type: 'scan:resumed' }
   /** Also from the popup and side panel ("Discard"). */
@@ -49,6 +52,11 @@ export interface ResumeState {
   read: ReadTick[];
   /** Items read so far, for the receipt. */
   items: Item[];
+}
+
+export interface StartResult {
+  ok: boolean;
+  reason?: 'not-orders-page' | 'running-elsewhere';
 }
 
 export interface ReportData {

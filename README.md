@@ -1,207 +1,213 @@
 # Daraz Expense Tracker
 
-**See how much you've really spent on Daraz**, including delivery fees and the money vouchers saved you.
+A Chrome extension that calculates your total spending on Daraz from your own order history, including delivery fees and voucher discounts.
 
-A free Chrome extension for **Daraz Nepal, Pakistan, Bangladesh and Sri Lanka**. It reads your own order history, adds it all up, and shows you a clear report. Your information never leaves your computer.
+Supports **Daraz Nepal, Pakistan, Bangladesh and Sri Lanka**. Free and open source. All data is processed and stored locally in your browser.
 
-> Not made by or connected to Daraz.
-
----
-
-## What you get
-
-- **Your real total.** Item prices plus delivery, minus vouchers, so the number matches what actually left your pocket.
-- **A clear breakdown.** How much went on items, how much on delivery, and how much vouchers saved you.
-- **Month by month.** See your busiest months at a glance, or pick this month, the last 3 months, this year, all time, or any dates you like.
-- **Every product, with its photo,** in the same order as your Daraz order list. Search them, or sort by highest price.
-- **Honest numbers.** Cancelled, refunded, returned and not-yet-delivered items are kept out of your total. You can still see them, with the reason for each.
-- **Keep it up to date in seconds.** After the first scan, **Update** only looks at new orders and ones that could still change.
-- **Your past reports are kept,** so you can look back or compare.
-- **Save it.** Download your report as Excel, CSV or PDF.
+> This project is independent and is not affiliated with, endorsed by or connected to Daraz.
 
 ---
 
-## Install it
+## Features
 
-### From the Chrome Web Store (easiest)
-
-_Coming soon._ Once it's published, open the store page, click **Add to Chrome**, and you're done.
-
-### By hand, from GitHub (works today)
-
-1. Go to the [**Releases** page](https://github.com/sandipshiwakoti/daraz-expense-tracker/releases) and download the latest `.zip` file.
-2. Unzip it. You'll get a folder.
-3. In Chrome, type `chrome://extensions` in the address bar and press Enter.
-4. Turn on **Developer mode** (top-right switch).
-5. Click **Load unpacked** and choose the folder you unzipped.
-6. Click the puzzle-piece icon next to the address bar and **pin** Daraz Expense Tracker, so its icon is always visible.
-
-> Seeing "Developer mode" is normal for extensions installed this way. It doesn't change anything else in your browser.
+- **Accurate totals.** Item prices plus delivery fees, minus vouchers: the amount you actually paid.
+- **Spending breakdown.** Item cost, delivery fees and voucher savings, shown separately.
+- **Flexible periods.** This month, the last 3 months, this year, all time, or a custom date range. A 12-month chart shows each month's total; select a month to filter the report to it.
+- **Product list.** Every purchased item with its photo, in the same order as your Daraz order history. Search by name or sort by price.
+- **Only completed purchases count.** Cancelled, refunded, returned and undelivered items are excluded from the total and listed separately under **Not counted**, each with the reason.
+- **Incremental updates.** After the first scan, **Check new orders** reads only new orders and orders whose status may still change.
+- **Pause and continue.** A scan can be paused and resumed later without losing progress.
+- **Report history.** Previous reports are kept for reference until you delete them.
+- **Export.** Download the current view as Excel, CSV or PDF.
 
 ---
 
-## How to use it
+## Installation
 
-### Your first report
+### Chrome Web Store
 
-1. **Sign in to Daraz** as you normally do.
-2. Open **My Orders**. (Click your name or account at the top of Daraz, then **My Orders**.)
-3. Click the **Daraz Expense Tracker** icon in Chrome's toolbar, then **Scan my orders**.
-4. Watch it work. It first finds all your orders, then reads them one by one. A big order history can take a few minutes; it tells you roughly how long, and you can switch to other tabs meanwhile.
-5. When it's done, click **Open full report**.
+_Coming soon._
 
-> The scan only works on the **My Orders** page. If you're anywhere else, the button stays grey and tells you where to go.
+### Manual installation
 
-### Pausing and continuing
+1. Download the latest `.zip` from the [Releases page](https://github.com/sandipshiwakoti/daraz-expense-tracker/releases) and extract it.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode** (top right).
+4. Click **Load unpacked** and select the extracted folder.
+5. Optionally, pin the extension from the Extensions menu in the toolbar.
 
-Need to stop part-way? Click **Pause**. Every order read so far is kept. Click **Continue** on the page, or later open **My Orders** and click **Continue scan** in the extension, and it carries on from the next order. A scan left part-way (tab closed, browser quit) can be continued the same way. **Discard** throws that progress away; your reports are never touched.
+Chrome shows a Developer mode notice for extensions installed this way. This is expected and does not affect other browser settings.
 
-### Keeping it up to date
+---
 
-Come back any time, open **My Orders**, and click **Check new orders**. It only reads new orders and ones that could still change (like an order on the way), so it's quick.
+## Usage
 
-Want to start completely fresh? Use **Full rescan** instead. Your previous report is kept in **All my reports**.
+### Creating a report
 
-### Reading your report
+1. Sign in to Daraz.
+2. Open **My Orders** (account menu → My Orders).
+3. Click the extension icon and select **Scan my orders**.
+4. The scan first collects your order list, then reads each order's details. An estimated time is shown; large histories can take several minutes. You can use other tabs while it runs.
+5. When the scan completes, select **Open full report**.
 
-Click **Open full report** in the extension. The report opens beside the Daraz page.
+Scanning is available only on the My Orders page. On any other page, the scan button is disabled and explains where to go.
 
-| You'll see | What it means |
+### Pausing and resuming a scan
+
+Select **Pause** to stop a scan in progress. All orders read so far are saved. To resume, select **Continue** on the page, or later open My Orders and select **Continue scan** in the extension. Scanning resumes from the next unread order.
+
+A scan that was interrupted (for example, by closing the tab) can be resumed the same way. **Discard** removes the paused scan's progress; existing reports are not affected.
+
+### Updating a report
+
+Open My Orders and select **Check new orders**. Only new orders and orders whose status may still change (such as those in transit) are read.
+
+To rebuild a report from scratch, use **Start a full rescan** in **All my reports**. The previous report is kept in history.
+
+### Reading the report
+
+Select **Open full report** in the extension. The report opens in Chrome's side panel next to the Daraz page.
+
+| Section | Description |
 |---|---|
-| **You paid** | The total that actually left your pocket for completed orders |
-| **At checkout** | What the items themselves cost |
-| **Delivery** | Delivery fees you paid |
-| **Vouchers** | What vouchers, coupons and coins saved you |
-| **Bars** | Your spending for each of the last 12 months |
-| **Products** | Everything you bought, newest first. Tap one to see its price, delivery share and voucher share |
-| **Excluded** switch | Shows items that aren't in your total, and why |
+| **You paid** | Total paid for completed orders in the selected period |
+| **At checkout** | Cost of the items |
+| **Delivery** | Delivery fees paid |
+| **Vouchers** | Savings from vouchers, coupons and coins |
+| **Last 12 months** | Monthly totals. Hover over a bar for details; select it to filter the report to that month |
+| **Products** | Items in the selected period. Select one to see its price, delivery share and voucher share |
+| **Counted / Not counted** | Switch between items included in the total and items excluded from it |
 
-### Saving or sharing
+### Exporting
 
-Click the **download** icon at the top of the report and choose **Excel**, **CSV** or **PDF**. It saves exactly what you're looking at, including the period and any search.
+Select **Export** in the Products section and choose **Excel**, **CSV** or **PDF**. The export reflects the current period and search.
 
-### Your past reports
+### Report history
 
-Click **⋯ → All my reports** (or "past reports" under the date). Open any report to look at it, or delete reports you don't need.
+Open **⋯ → All my reports**, or select the past reports link under the scan date. Reports can be viewed or deleted individually, or all at once.
 
 ---
 
-## Why isn't an item in my total?
+## Which items are counted
 
-Only **completed** purchases count, so your total is money you actually spent. Turn on the **Excluded** switch in the report to see the others:
+Only completed purchases are included in the total. Other items are listed under **Not counted** with one of the following reasons:
 
-| Label | Why it's not counted |
+| Label | Reason |
 |---|---|
 | **Cancelled** | The order was cancelled |
-| **Refunded** | You got your money back |
-| **Returned** | You sent it back |
-| **Refund in progress** | A return or refund is being processed. It's checked again next time you update |
-| **Not delivered yet** | Still on the way. It's added once delivered and you update |
-| **Unpaid** | Not paid for yet |
-| **Delivery failed** | It never reached you |
-| **No status found** | The order page didn't say, so it's left out to be safe |
+| **Refunded** | The payment was refunded |
+| **Returned** | The item was returned |
+| **Refund in progress** | A return or refund is being processed; it is checked again on the next update |
+| **Not delivered yet** | The order is still in transit; it is added once delivered |
+| **Unpaid** | Payment has not been made |
+| **Delivery failed** | The item was not delivered |
+| **No status found** | The order page did not state a status, so the item is excluded |
 
-If you got **part** of your money back (a partial refund), the item stays in your total and the refunded amount is taken off.
-
----
-
-## Is it safe? Your privacy
-
-**Short answer: it only reads your Daraz orders, only when you press Scan or Update, and keeps everything on your computer.**
-
-- **It only reads two kinds of page:** your order list and each order's details on Daraz. Nothing else on Daraz (not your profile, address, payment methods, cart or messages) and no other website.
-- **It never changes anything.** It doesn't buy, cancel, return, review or click anything except the "next page" button on your order list.
-- **Nothing is sent anywhere.** No account, no server, no ads, no tracking. The developer can't see your orders.
-- **It never stores your name, address, phone number or payment details.**
-- **You're in control.** Delete a report, or all of them, any time. Removing the extension deletes everything.
-- **You can check.** During a scan, click **What does it read?** to see every page it opened. The code is open for anyone to read, right here.
-
-More detail: open **How it works & privacy** at the bottom of the extension, or read [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
+Partial refunds are deducted from the item's amount; the item itself remains in the total.
 
 ---
 
-## Something not working?
+## Privacy and security
 
-| Problem | Try this |
+The extension reads only your Daraz orders, only when you start a scan, and keeps all data on your device.
+
+- **Limited access.** It reads only your order list and order detail pages on Daraz. It does not access your profile, addresses, payment methods, cart, messages or any other website.
+- **Read-only.** It never places, cancels or modifies orders, and never submits forms. Its only interaction with Daraz is moving to the next page of your order list.
+- **No data collection.** There is no account, server, analytics, advertising or tracking. The developer has no access to your data.
+- **No personal details stored.** Names, addresses, phone numbers and payment details are never saved.
+- **User control.** Reports can be deleted at any time. Uninstalling the extension removes all stored data.
+- **Transparency.** During a scan, **Details** under the receipt lists every page the extension opened. The source code is publicly available.
+
+See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md) for details, or open **How it works & privacy** in the extension.
+
+---
+
+## Troubleshooting
+
+| Issue | Solution |
 |---|---|
-| The scan button is grey | Open **My Orders** on Daraz first, then click the extension again |
-| "Sign in to Daraz to continue" | Sign in to Daraz in the same tab, open My Orders, and scan again |
-| "Daraz wants to check it's you" | Click **Show the check**, complete it on the page, and the scan carries on by itself |
-| "Order didn't load" | Check your internet connection and click **Retry** |
-| A number looks wrong | Try **⋯ → All my reports → Start a full rescan**. If it's still wrong, [open an issue](https://github.com/sandipshiwakoti/daraz-expense-tracker/issues) (please don't include personal details) |
-| Your country isn't listed | Only Nepal, Pakistan, Bangladesh and Sri Lanka are supported for now |
+| Scan button is disabled | Open My Orders on Daraz, then reopen the extension |
+| "Sign in to Daraz to continue" | Sign in in the same tab, open My Orders and start the scan again |
+| Daraz asks for verification | Select **Show the check**, complete it on the page, and the scan resumes automatically |
+| An order did not load | Check your connection and select **Retry** |
+| A total looks incorrect | Run **⋯ → All my reports → Start a full rescan**. If the issue persists, [open an issue](https://github.com/sandipshiwakoti/daraz-expense-tracker/issues) without including personal information |
+| Country not supported | Only Nepal, Pakistan, Bangladesh and Sri Lanka are currently supported |
 
-Daraz's pages change from time to time. If the extension suddenly stops reading orders, an update to the extension will usually fix it. [Let us know](https://github.com/sandipshiwakoti/daraz-expense-tracker/issues).
+Daraz updates its pages from time to time. If orders stop being read correctly, an extension update is usually required; please [report it](https://github.com/sandipshiwakoti/daraz-expense-tracker/issues).
 
 ---
 
-## For developers
+## Development
 
 <details>
-<summary>Build, test and project layout</summary>
+<summary>Build, test and project structure</summary>
 
-### Run it
+### Commands
 
 ```sh
-npm install      # also copies country flags into public/flags
-npm run dev      # opens Chrome with the extension loaded and hot reload
-npm run build    # production build in dist/chrome-mv3 (Load unpacked from chrome://extensions)
-npm run zip      # zip for a GitHub release or the Chrome Web Store
-npm test         # spend rules, status cases, report maths, parser, history, security and release checks
-npm run compile  # type-check
-npm run store-assets  # store screenshot and promo tile, from the real pages with sample data
-npm run store-preview # local mock-up of the store listing: store-assets/listing-preview.html
+npm install           # install dependencies and copy country flags into public/flags
+npm run dev           # start Chrome with the extension loaded and hot reload
+npm run build         # production build in dist/chrome-mv3
+npm run zip           # package for a GitHub release or the Chrome Web Store
+npm test              # unit tests: spend rules, statuses, report logic, parser, history, pause/resume, security, release checks
+npm run compile       # type-check
+npm run store-assets  # generate store screenshots and promo images from the built pages with sample data
+npm run store-preview # generate a local preview of the store listing (store-assets/listing-preview.html)
 ```
 
-Releasing: bump the version, update [CHANGELOG.md](CHANGELOG.md), then push a tag like `v1.0.1`. GitHub Actions builds the zip and attaches it to a release. Store submission steps are in [STORE_LISTING.md](STORE_LISTING.md).
+To release, bump the version, update [CHANGELOG.md](CHANGELOG.md) and push a tag such as `v1.0.1`. GitHub Actions builds the package and attaches it to a release. Store submission steps are in [STORE_LISTING.md](STORE_LISTING.md).
 
-### Trust and security
+### Security model
 
-The extension only reads the order list and order detail pages on `my.daraz.*`, with GET requests, when the user presses Scan or Update. It never posts or submits anything, and its own pages can't contact any server.
+The extension reads only the order list and order detail pages on `my.daraz.*`, using GET requests, and only after the user starts a scan. It never sends or submits data, and its own pages cannot contact any server.
 
-These rules are enforced in `lib/daraz/guard.ts` and the security policy in `wxt.config.ts`, and checked by `tests/security.test.ts`, which fails the build if they're broken. Details: [SECURITY.md](SECURITY.md).
+These rules are enforced in `lib/daraz/guard.ts` and by the content security policy in `wxt.config.ts`, and verified by `tests/security.test.ts`, which fails the build if they are violated. See [SECURITY.md](SECURITY.md).
 
-### Layout
+### Project structure
 
-| Path | What |
+| Path | Purpose |
 |---|---|
-| `entrypoints/popup/` | Toolbar popup: first run, and the summary with Update / Full rescan |
-| `entrypoints/daraz.content/` | Scan modal on My Orders, in a shadow root: `ScanModal`, `Reading`, `Timeline`, `WhileYouWait`, `Receipt`, `Done`, `Needs`, `ReadOnlyNote`, `Diagnostic` |
-| `entrypoints/daraz-net.content.ts` | Runs in Daraz's page to read the order data it receives |
+| `entrypoints/popup/` | Toolbar popup: first run, summary, scan actions |
+| `entrypoints/daraz.content/` | Scan dialog on My Orders, rendered in a shadow root: `ScanModal`, `Finder`, `Reading`, `Timeline`, `WhileYouWait`, `Receipt`, `Done`, `Needs`, `ReadOnlyNote`, `Diagnostic` |
+| `entrypoints/daraz-net.content.ts` | Runs in Daraz's page context to read the order data it receives |
 | `entrypoints/sidepanel/` | Full report: `App`, `Summary`, `Products`, `History`, `Footer` |
-| `entrypoints/background.ts` | Owns IndexedDB, stages a scan, commits it as a new or updated report, opens the side panel |
+| `entrypoints/background.ts` | Owns IndexedDB; stages scan results, saves pause state, commits new or updated reports, opens the side panel |
 | `entrypoints/print/`, `entrypoints/privacy/` | PDF report page; "How it works & privacy" page |
-| `components/` | Shared UI: `Icon` / `Flag` / `Brand`, `Menu`, `ConfirmBox`, `useReport` / `useScanActions` |
-| `assets/tokens.css` | Every colour, shadow and font, shared by all pages and the scan modal |
-| `public/icons/`, `public/flags/` | Graphics as SVG files (flags from [flag-icons](https://flagicons.lipis.dev), MIT, copied by `npm run flags`) |
-| `lib/config.ts` | Settings: parser version, page limit, Update window, every wait and time limit (`TIMING`) |
-| `lib/regions.ts` | Supported countries: addresses, currency, number grouping. Add a country here |
-| `lib/daraz/guard.ts` | The only door to the network: allowed pages, page log, safe clicks |
-| `lib/daraz/parser.ts` | Everything that knows how Daraz pages look |
-| `lib/daraz/scanner.ts` | Scan engine: list → queue → detail pages, Update vs full, pause and continue, checks |
-| `lib/status.ts` | Every Daraz status wording → counted or not, and why |
-| `lib/spend.ts` | Spend rules: split delivery and voucher by price; what an Update re-reads |
-| `lib/report.ts` | Periods, month bars, ordering like Daraz's list, CSV |
-| `lib/db.ts` | Dexie schema: reports with history, their orders and items; money as integer paisa |
+| `components/` | Shared UI: `Icon` / `Flag` / `RegionName` / `Brand`, `Menu`, `MonthBars`, `PausedScan`, `ConfirmBox`, `useReport` / `useScanActions` |
+| `assets/tokens.css` | Design tokens (colours, shadows, fonts) shared by all pages and the scan dialog |
+| `public/icons/`, `public/flags/` | SVG graphics (flags from [flag-icons](https://flagicons.lipis.dev), MIT, copied by `npm run flags`) |
+| `lib/config.ts` | Settings: parser version, page limit, update window, timeouts (`TIMING`) |
+| `lib/regions.ts` | Supported countries: domains, currency, number formatting |
+| `lib/daraz/guard.ts` | Single network gateway: allowed pages, page log, permitted clicks |
+| `lib/daraz/parser.ts` | Parsing of Daraz pages |
+| `lib/daraz/scanner.ts` | Scan engine: order list, queue, detail pages, full vs. incremental, pause and resume, verification checks |
+| `lib/status.ts` | Mapping of Daraz order statuses to counted / not counted, with reasons |
+| `lib/spend.ts` | Spending rules: delivery and voucher allocation by price; which orders an update re-reads |
+| `lib/report.ts` | Periods, monthly totals, ordering, CSV |
+| `lib/db.ts` | Dexie schema: reports with history, orders and items; amounts stored as integer paisa |
 
-### How a scan reads Daraz
+### How scanning works
 
-The scan runs in the content script on the user's My Orders tab, the only place with their Daraz session and a DOM to parse with (service workers have no `DOMParser`). Writes go through the background, because IndexedDB belongs to the extension's origin.
+The scan runs in the content script on the user's My Orders tab, which has the user's Daraz session and a DOM for parsing (service workers have no `DOMParser`). Storage writes go through the background script, since IndexedDB belongs to the extension's origin.
 
-The order list is read in a hidden same-origin frame from page 1. Daraz's list shows no order numbers as text, so they come from the responses the page receives (`daraz-net.content.ts`), matched to the cards on screen for ordering. Each order's details are fetched and parsed; if a page only shows its data after its scripts run, it's loaded in the frame instead. When Daraz shows a check, that frame is revealed so the user can solve it.
+The order list is read in a hidden same-origin frame, starting from page 1. Order numbers are not shown as text in the list, so they are taken from the responses the page receives (`daraz-net.content.ts`) and matched to the visible order cards for ordering. Each order's detail page is fetched and parsed; pages that render their data with scripts are loaded in the frame instead. If Daraz requests verification, the frame is shown so the user can complete it.
+
+Progress is saved after each order. Pausing records the position; resuming skips the order list and continues from the next unread order, and all orders are committed to one report when the scan completes.
 
 ### Testing the parser against real orders
 
-The parser matches labels such as "Subtotal", "Shipping Fee", "Total" and "Placed on", not class names. To check it against real pages:
+The parser matches visible labels such as "Subtotal", "Shipping Fee", "Total" and "Placed on" rather than CSS class names. To test it against real pages:
 
 1. Open an order on Daraz, wait for it to load, and save the rendered page (DevTools → Elements → copy `<html>`) as `tests/fixtures/private/<orderNo>.html`.
-2. Add `tests/fixtures/private/<orderNo>.json` with Daraz's total in paisa: `{ "paidTotal": 425000 }`.
-3. Run `npm test`. Save a single-item order, a multi-item order, a cancelled order and a refunded order.
+2. Create `tests/fixtures/private/<orderNo>.json` containing Daraz's total in paisa, for example `{ "paidTotal": 425000 }`.
+3. Run `npm test`. Include a single-item order, a multi-item order, a cancelled order and a refunded order.
 
-`tests/fixtures/private/` is git-ignored, because those pages hold names and addresses.
+`tests/fixtures/private/` is excluded from Git because these pages contain personal information.
 
 </details>
 
 ---
 
-Licence: [MIT](LICENSE). Country flags from [flag-icons](https://flagicons.lipis.dev) (MIT).
+## License
+
+[MIT](LICENSE). Country flags from [flag-icons](https://flagicons.lipis.dev) (MIT).

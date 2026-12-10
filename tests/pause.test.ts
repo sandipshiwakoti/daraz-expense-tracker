@@ -2,41 +2,46 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { scanPaused, scanRunning } from '../components/useReport';
 import { TIMING } from '../lib/config';
-import { clearAll, commitStage, reportItems, stageOrder } from '../lib/db';
-import type { Item, Order, ScanState } from '../lib/types';
+import { clearAll, commitStage, db, getScanState, reportItems, stageOrder } from '../lib/db';
+import type { Item, LiveScan, Order, ScanState } from '../lib/types';
 
 const now = Date.now();
 const state = (patch: Partial<ScanState> = {}): ScanState => ({
   id: 'current', orderQueue: ['A', 'B', 'C', 'D'], position: 2, startedAt: now - 60_000, finishedAt: null, lastActiveAt: now - 5_000, pausedAt: null, ...patch
 });
 
+const live = (agoMs: number): LiveScan => ({ tabId: 7, windowId: 1, at: now - agoMs });
+
 describe('pause and continue: what the popup and side panel see', () => {
-  it('a scan saving orders right now is running, not paused', () => {
-    expect(scanRunning(state())).toBe(true);
-    expect(scanPaused(state())).toBe(false);
+  it('a scan with a recent heartbeat is running, not paused', () => {
+    expect(scanRunning(live(2_000), now)).toBe(true);
+    expect(scanPaused(state(), live(2_000), now)).toBe(false);
   });
 
-  it('Pause makes it paused straight away', () => {
-    const s = state({ pausedAt: now });
-    expect(scanRunning(s)).toBe(false);
-    expect(scanPaused(s)).toBe(true);
+  it('extension reloaded mid-scan: no heartbeat, so it is paused (not stuck on "Scanning…"), even though it saved an order seconds ago', () => {
+    const s = state({ lastActiveAt: now - 1_000 });
+    expect(scanRunning(null, now)).toBe(false);
+    expect(scanPaused(s, null, now)).toBe(true);
   });
 
-  it('a scan left mid-way (no order saved for a while) can be continued', () => {
-    const s = state({ lastActiveAt: now - TIMING.scanIdleMs - 1000 });
-    expect(scanRunning(s)).toBe(false);
-    expect(scanPaused(s)).toBe(true);
+  it('tab closed or crashed: the heartbeat goes stale and the scan can be continued', () => {
+    const stale = live(TIMING.liveStaleMs + 1_000);
+    expect(scanRunning(stale, now)).toBe(false);
+    expect(scanPaused(state(), stale, now)).toBe(true);
+  });
+
+  it('Pause makes it paused', () => {
+    expect(scanPaused(state({ pausedAt: now }), null, now)).toBe(true);
   });
 
   it('a finished scan is neither', () => {
     const s = state({ finishedAt: now, position: 4 });
-    expect(scanRunning(s)).toBe(false);
-    expect(scanPaused(s)).toBe(false);
+    expect(scanPaused(s, null, now)).toBe(false);
   });
 
   it('nothing to continue before the order list was read', () => {
-    expect(scanPaused(state({ orderQueue: [], pausedAt: now }))).toBe(false);
-    expect(scanPaused(null)).toBe(false);
+    expect(scanPaused(state({ orderQueue: [], pausedAt: now }), null, now)).toBe(false);
+    expect(scanPaused(null, null, now)).toBe(false);
   });
 });
 
@@ -59,5 +64,13 @@ describe('pause and continue: what ends up in the report', () => {
     const id = await commitStage({ mode: 'full', baseReportId: null, region: 'np', listOrder: ['A', 'B', 'C'], listComplete: true });
     const items = await reportItems(id);
     expect(items.map((x) => x.orderNo).sort()).toEqual(['A', 'B', 'C']);
+  });
+
+  it('saving the report marks the scan finished in the same step, so a crash can\'t leave it looking paused', async () => {
+    await db.scanState.put(state({ position: 1, orderQueue: ['A'] }));
+    await stageOrder(order('A'), [item('A')]);
+    await commitStage({ mode: 'full', baseReportId: null, region: 'np', listOrder: ['A'], listComplete: true });
+    expect((await getScanState())?.finishedAt).toBeTruthy();
+    expect(scanPaused(await getScanState(), null)).toBe(false);
   });
 });

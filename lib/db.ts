@@ -104,7 +104,7 @@ const withoutReportId = <T extends { reportId?: string }>(x: T): Omit<T, 'report
  * positions follow Daraz's list as just read.
  */
 export async function commitStage(opts: { mode: ScanMode; baseReportId: string | null; region: string; listOrder: string[]; listComplete?: boolean }): Promise<string> {
-  return db.transaction('rw', [db.reports, db.reportOrders, db.reportItems, db.stagedOrders, db.stagedItems], async () => {
+  return db.transaction('rw', [db.reports, db.reportOrders, db.reportItems, db.stagedOrders, db.stagedItems, db.scanState], async () => {
     const [stOrders, stItems] = await Promise.all([db.stagedOrders.toArray(), db.stagedItems.toArray()]);
     const now = Date.now();
     const base = opts.mode === 'update' && opts.baseReportId ? await db.reports.get(opts.baseReportId) : undefined;
@@ -137,6 +137,8 @@ export async function commitStage(opts: { mode: ScanMode; baseReportId: string |
 
     await db.stagedOrders.clear();
     await db.stagedItems.clear();
+    // In the same transaction: the scan is finished exactly when its report is saved.
+    await db.scanState.update('current', { finishedAt: now });
     return id;
   });
 }

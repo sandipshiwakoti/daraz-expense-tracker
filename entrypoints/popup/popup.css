@@ -22,5 +22,3 @@ body { width: 360px; }
 
 .privacy-link { align-self: center; min-height: 32px; padding: 0 6px; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-decoration: underline; }
 .text-link { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
-.place { display: inline-flex; align-items: center; gap: 5px; }
-.flag { flex: none; display: block; width: auto; }

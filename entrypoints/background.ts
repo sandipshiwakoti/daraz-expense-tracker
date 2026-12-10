@@ -1,21 +1,41 @@
 import { SCAN_HASH, TIMING } from '@/lib/config';
 import { clearAll, clearStage, commitStage, db, deleteReport, getScanState, latestReport, reportItems, reportOrders, stageOrder } from '@/lib/db';
-import type { KnownOrders, ReportData, ResumeState, SavedOrder, ScanBase, ToBackground } from '@/lib/messages';
+import type { KnownOrders, ReportData, ResumeState, SavedOrder, ScanBase, StartResult, ToBackground } from '@/lib/messages';
 import { isOrdersList } from '@/lib/regions';
 import { buildOrder, isCounted, type KnownOrder } from '@/lib/spend';
-import type { ScanStart } from '@/lib/types';
+import type { LiveScan, ScanStart } from '@/lib/types';
 
 export default defineBackground(() => {
   chrome.runtime.onMessage.addListener((msg: ToBackground, sender, reply) => {
     handle(msg, sender).then(reply, (err) => reply({ error: String(err?.message || err) }));
     return true; // async reply
   });
+  // The scan's tab closed: it's no longer running (its progress stays, to continue later).
+  chrome.tabs.onRemoved.addListener(async (tabId) => {
+    if ((await getLive())?.tabId === tabId) await chrome.storage.session.remove('liveScan');
+  });
 });
+
+/** The scan running right now, if its heartbeat is recent. Cleared by Chrome on extension reload, update and browser restart. */
+async function getLive(): Promise<LiveScan | null> {
+  const { liveScan } = (await chrome.storage.session.get('liveScan')) as { liveScan?: LiveScan };
+  return liveScan && Date.now() - liveScan.at < TIMING.liveStaleMs ? liveScan : null;
+}
 
 async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): Promise<unknown> {
   switch (msg.type) {
     case 'scan:start':
       return startScan(msg.mode);
+
+    case 'scan:alive':
+      if (sender.tab?.id != null) await chrome.storage.session.set({ liveScan: { tabId: sender.tab.id, windowId: sender.tab.windowId, at: Date.now() } satisfies LiveScan });
+      return { ok: true };
+
+    case 'scan:ended': {
+      const live = await getLive();
+      if (!live || live.tabId === sender.tab?.id) await chrome.storage.session.remove('liveScan');
+      return { ok: true };
+    }
 
     case 'scan:checkToken': {
       // Single use, and only for a minute.
@@ -85,6 +105,8 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
     case 'scan:finish': {
       // All read: a full scan becomes a new report; an update refreshes the one it started from.
       const st = await getScanState();
+      // Saving the report and marking the scan finished happen together, so a
+      // crash in between can't leave a finished scan looking paused.
       const reportId = await commitStage({
         mode: st?.mode ?? 'full',
         baseReportId: st?.baseReportId ?? null,
@@ -92,7 +114,6 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
         listOrder: st?.listOrder ?? [],
         listComplete: st?.listComplete
       });
-      await db.scanState.update('current', { finishedAt: Date.now() });
       return { ok: true, reportId };
     }
 
@@ -105,6 +126,13 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
       // A scan that was paused or left mid-way, with what it has read so far.
       const st = await getScanState();
       if (!st || st.finishedAt || !st.orderQueue.length) return null;
+      // A paused "Check new orders" only holds the changed orders: without the
+      // report it was updating, it can't make a whole report. Drop it.
+      if (st.mode === 'update' && (!st.baseReportId || !(await db.reports.get(st.baseReportId)))) {
+        await clearStage();
+        await db.scanState.delete('current');
+        return null;
+      }
       return {
         orderQueue: st.orderQueue,
         position: st.position,
@@ -156,9 +184,12 @@ async function handle(msg: ToBackground, sender: chrome.runtime.MessageSender): 
  * Scans the active tab, which must be Daraz's My Orders page; the popup and
  * side panel only offer Scan there.
  */
-async function startScan(mode: ScanStart) {
+async function startScan(mode: ScanStart): Promise<StartResult> {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab?.id || !tab.url || !isOrdersList(tab.url)) return { ok: false, reason: 'not-orders-page' };
+  // One scan at a time: a second one would replace the first one's progress.
+  const live = await getLive();
+  if (live && live.tabId !== tab.id) return { ok: false, reason: 'running-elsewhere' };
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'scan:begin', mode });
   } catch {
