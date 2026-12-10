@@ -1,6 +1,6 @@
 # Daraz Expense Tracker
 
-A Chrome extension that calculates your total spending on Daraz from your own order history, including delivery fees and voucher discounts.
+A browser extension for Firefox, Microsoft Edge and Chrome that calculates your total spending on Daraz from your own order history, including delivery fees and voucher discounts.
 
 Supports **Daraz Nepal, Pakistan, Bangladesh and Sri Lanka**. Free and open source. All data is processed and stored locally in your browser.
 
@@ -24,19 +24,27 @@ Supports **Daraz Nepal, Pakistan, Bangladesh and Sri Lanka**. Free and open sour
 
 ## Installation
 
-### Chrome Web Store
+### From a store
 
-_Coming soon._
+| Browser | Store |
+|---|---|
+| Firefox 128 or later | Firefox Add-ons _(coming soon)_ |
+| Microsoft Edge | Microsoft Edge Add-ons _(coming soon)_ |
+| Chrome | Chrome Web Store _(coming soon)_ |
 
-### Manual installation
+Installing from a store is recommended: updates are installed automatically, and each version is reviewed by the store before it is published.
 
-1. Download the latest `.zip` from the [Releases page](https://github.com/sandipshiwakoti/daraz-expense-tracker/releases) and extract it.
-2. Open `chrome://extensions` in Chrome.
-3. Enable **Developer mode** (top right).
+### Manual installation (Chrome or Edge)
+
+1. Download `daraz-expense-tracker-<version>-chrome.zip` from the [Releases page](https://github.com/sandipshiwakoti/daraz-expense-tracker/releases) and extract it.
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge).
+3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted folder.
 5. Optionally, pin the extension from the Extensions menu in the toolbar.
 
-Chrome shows a Developer mode notice for extensions installed this way. This is expected and does not affect other browser settings.
+The browser shows a Developer mode notice for extensions installed this way. This is expected and does not affect other browser settings. Manually installed copies don't update automatically.
+
+In Firefox, install from Firefox Add-ons: Firefox only keeps unsigned add-ons until it restarts.
 
 ---
 
@@ -66,7 +74,7 @@ To rebuild a report from scratch, use **Start a full rescan** in **All my report
 
 ### Reading the report
 
-Select **Open full report** in the extension. The report opens in Chrome's side panel next to the Daraz page.
+Select **Open full report** in the extension. The report opens next to the Daraz page, in the side panel (Chrome, Edge) or the sidebar (Firefox).
 
 | Section | Description |
 |---|---|
@@ -148,15 +156,17 @@ Daraz updates its pages from time to time. If orders stop being read correctly, 
 ```sh
 npm install           # install dependencies and copy country flags into public/flags
 npm run dev           # start Chrome with the extension loaded and hot reload
-npm run build         # production build in dist/chrome-mv3
-npm run zip           # package for a GitHub release or the Chrome Web Store
+npm run dev:firefox   # the same in Firefox
+npm run build         # production build for Chrome and Edge in dist/chrome-mv3
+npm run build:firefox # production build for Firefox in dist/firefox-mv3
+npm run zip:all       # store packages: Chrome/Edge zip, Firefox zip and Firefox sources zip
 npm test              # unit tests: spend rules, statuses, report logic, parser, history, pause/resume, security, release checks
 npm run compile       # type-check
 npm run store-assets  # generate store screenshots and promo images from the built pages with sample data
 npm run store-preview # generate a local preview of the store listing (store-assets/listing-preview.html)
 ```
 
-To release, bump the version, update [CHANGELOG.md](CHANGELOG.md) and push a tag such as `v1.0.1`. GitHub Actions builds the package and attaches it to a release. Store submission steps are in [STORE_LISTING.md](STORE_LISTING.md).
+To release, update [CHANGELOG.md](CHANGELOG.md), then run `npm version <patch|minor|major>` and `git push --follow-tags`. GitHub Actions tests and packages the extension, creates a GitHub Release and submits it to each configured store. See [docs/PUBLISHING.md](docs/PUBLISHING.md) for store setup and [STORE_LISTING.md](STORE_LISTING.md) for listing text.
 
 ### Security model
 
@@ -174,6 +184,7 @@ These rules are enforced in `lib/daraz/guard.ts` and by the content security pol
 | `entrypoints/sidepanel/` | Full report: `App`, `Summary`, `Products`, `History`, `Footer` |
 | `entrypoints/background.ts` | Owns IndexedDB; stages scan results, saves pause state, commits new or updated reports, opens the side panel |
 | `entrypoints/print/`, `entrypoints/privacy/` | PDF report page; "How it works & privacy" page |
+| `lib/browser.ts` | Differences between Chrome/Edge and Firefox (side panel vs. sidebar) |
 | `components/` | Shared UI: `Icon` / `Flag` / `RegionName` / `Brand`, `Menu`, `MonthBars`, `PausedScan`, `ConfirmBox`, `useReport` / `useScanActions` |
 | `assets/tokens.css` | Design tokens (colours, shadows, fonts) shared by all pages and the scan dialog |
 | `public/icons/`, `public/flags/` | SVG graphics (flags from [flag-icons](https://flagicons.lipis.dev), MIT, copied by `npm run flags`) |

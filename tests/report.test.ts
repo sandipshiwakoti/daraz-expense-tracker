@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countText, inPeriod, last12Months, periodLabel, toCsv } from '../lib/report';
 import type { Item } from '../lib/types';
+import { redactForSharing } from '../lib/format';
 
 const item = (placedAt: string, paid: number, orderNo = placedAt): Item => ({
   id: `${orderNo}-0`, orderNo, placedAt, name: 'Thing, "big"', variant: '', qty: 1,
@@ -45,5 +46,12 @@ describe('CSV safety', () => {
     const line = toCsv([x]).split('\n')[1];
     expect(line).toContain(`"'=HYPERLINK(""http://x"",""click"")"`);
     expect(line).toContain("'+bad");
+  });
+});
+
+describe('diagnostic details shared in bug reports', () => {
+  it('hide order numbers, phone numbers and emails, but keep prices and dates', () => {
+    const out = redactForSharing('Order #200000000000303 | Placed on 21 Dec 2024 | Rs. 345 | 9800000000 | someone.name@gmail.com | tradeOrderId=200000000000303');
+    expect(out).toBe('Order #[number] | Placed on 21 Dec 2024 | Rs. 345 | [number] | [email] | tradeOrderId=[number]');
   });
 });

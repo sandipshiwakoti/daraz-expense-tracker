@@ -10,7 +10,8 @@
     windows: { onFocusChanged: event, getCurrent: async () => ({ id: 1 }) },
     sidePanel: { open: async () => {} },
     // No scan running in the sample: the heartbeat store is empty.
-    storage: { session: { get: async () => ({}) }, onChanged: event }
+    storage: { session: { get: async () => ({}) }, onChanged: event },
+    permissions: { contains: async () => true, request: async () => true, onAdded: event, onRemoved: event }
   };
 
   const day = 86400000;
@@ -56,7 +57,7 @@
   let pos = 0;
   for (let k = 0; k < 18; k++) {
     const placed = now - (3 + k * 19) * day;
-    const orderNo = String(217257766946562 - k * 61733);
+    const orderNo = String(200000000000202 - k * 61733);
     const n = k % 4 === 0 ? 2 : 1;
     for (let j = 0; j < n; j++) {
       const [name, price, art] = products[(k * 5 + j * 3) % products.length];

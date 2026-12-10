@@ -68,7 +68,9 @@ describe('source rules', () => {
 
   it('asks for the smallest set of permissions', () => {
     const config = readFileSync(join(ROOT, 'wxt.config.ts'), 'utf8');
-    expect(config).toMatch(/permissions:\s*\['storage',\s*'sidePanel'\]/);
+    // Chrome/Edge: storage and the side panel. Firefox: storage only (its sidebar needs no permission).
+    expect(config).toMatch(/permissions:\s*firefox\s*\?\s*\['storage'\]\s*:\s*\['storage',\s*'sidePanel'\]/);
+    expect(config).toMatch(/data_collection_permissions:\s*\{\s*required:\s*\['none'\]\s*\}/);
     expect(config).toMatch(/connect-src 'self'/);
     expect(config).toMatch(/script-src 'self'/);
   });
@@ -78,7 +80,7 @@ describe('guard', () => {
   it('allows only Daraz order pages', () => {
     expect(allowedPage('https://my.daraz.com.np/customer/order/index')).toBe('order list');
     expect(allowedPage('https://my.daraz.pk/customer/order/index/?spm=a2a0e.x')).toBe('order list');
-    expect(allowedPage('https://my.daraz.lk/customer/order/view/?tradeOrderId=217257766946562')).toBe('order details');
+    expect(allowedPage('https://my.daraz.lk/customer/order/view/?tradeOrderId=200000000000202')).toBe('order details');
   });
 
   it('refuses everything else', () => {

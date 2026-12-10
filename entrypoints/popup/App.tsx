@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Brand, Icon, RegionName } from '@/components/Icon';
 import { MonthBars } from '@/components/MonthBars';
+import { openReportPanel } from '@/lib/browser';
 import { PausedScan } from '@/components/PausedScan';
-import { openPrivacy, useReport, useScanActions } from '@/components/useReport';
+import { openPrivacy, useHostAccess, useReport, useScanActions } from '@/components/useReport';
 import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { countText, last12Months, paidOf } from '@/lib/report';
@@ -11,6 +12,7 @@ import type { ScanStart } from '@/lib/types';
 export function App() {
   const { loading, report, items, scan, lastScanAt, region } = useReport();
   const scanner = useScanActions(report, scan);
+  const access = useHostAccess();
   const [note, setNote] = useState('');
 
   if (loading) return <main className="popup" aria-busy="true" />;
@@ -29,8 +31,8 @@ export function App() {
   };
   const openReport = async () => {
     try {
-      const win = await chrome.windows.getCurrent();
-      await chrome.sidePanel.open({ windowId: win.id! });
+      // First thing in the click: Firefox opens its sidebar only from a click.
+      await openReportPanel();
       window.close();
     } catch {
       setNote('Click the extension icon to see your report.');
@@ -42,6 +44,17 @@ export function App() {
   /** What the line under the scan button says: news first, else how to scan, else what it does. */
   const hint = (idle: ReactNode) => {
     if (note) return <p className="hint" id="scan-hint" role="status">{note}</p>;
+    if (!access.granted) {
+      // Firefox lets people switch off site access; without it a scan can't run.
+      return (
+        <div className="guide" id="scan-hint">
+          <span>The extension needs access to Daraz's order pages to read your orders.</span>
+          <button className="btn btn-secondary access-btn" onClick={() => void access.request()}>
+            Allow access
+          </button>
+        </div>
+      );
+    }
     if (scanner.running) return <p className="hint" id="scan-hint" role="status">A scan is running in your Daraz tab.</p>;
     if (scanner.needOrdersPage) {
       return (
@@ -66,7 +79,7 @@ export function App() {
           Show scan
         </button>
       ) : (
-        <button className="btn btn-secondary" onClick={() => start(mode)} disabled={!scanner.canScan} aria-describedby="scan-hint">
+        <button className="btn btn-secondary" onClick={() => start(mode)} disabled={!scanner.canScan || !access.granted} aria-describedby="scan-hint">
           {label}
         </button>
       )}

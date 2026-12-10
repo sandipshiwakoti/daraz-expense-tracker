@@ -1,5 +1,6 @@
 # Every push and pull request: type-check, run all tests (including the
-# security and release checks), and make sure the extension builds.
+# security and release checks), and make sure the extension builds for
+# Chrome/Edge and Firefox.
 name: CI
 
 on:
@@ -23,3 +24,4 @@ jobs:
       - run: npm run compile
       - run: npm test
       - run: npm run build
+      - run: npm run build:firefox

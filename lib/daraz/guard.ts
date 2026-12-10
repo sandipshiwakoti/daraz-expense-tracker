@@ -53,7 +53,7 @@ export function assertAllowed(url: string): PageKind {
 export interface PageVisit {
   at: number;
   kind: PageKind;
-  /** Path and query only, e.g. /customer/order/view/?tradeOrderId=2172… */
+  /** Path and query only, e.g. /customer/order/view/?tradeOrderId=2000… */
   path: string;
   how: 'read' | 'opened in hidden frame' | 'clicked next page';
 }
