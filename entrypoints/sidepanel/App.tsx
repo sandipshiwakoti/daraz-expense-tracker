@@ -5,12 +5,12 @@ import { Menu } from '@/components/Menu';
 import { deleteReport, useReport, useScanActions } from '@/components/useReport';
 import { exportCsv, exportPdf, exportXlsx } from '@/lib/export';
 import { dateOf, plural, whenText } from '@/lib/format';
-import { applyFilter, byDarazOrder, inPeriod, type Period, type Range } from '@/lib/report';
+import { applyFilter, inPeriod, type Period, type Range } from '@/lib/report';
 import { isCounted } from '@/lib/spend';
 import type { Item, Report } from '@/lib/types';
 import { Footer } from './Footer';
 import { History } from './History';
-import { Products, type Sort } from './Products';
+import { Products, type ListView, type Sort } from './Products';
 import { PeriodPicker, Summary } from './Summary';
 
 export function App() {
@@ -26,18 +26,20 @@ export function App() {
   const [sort, setSort] = useState<Sort>('new');
   const [query, setQuery] = useState('');
   // Excluded items (cancelled, refunded, on the way…) are in the report but
-  // not the total; shown in their place in Daraz's order when switched on.
-  const [showExcluded, setShowExcluded] = useState(false);
+  // not the total; listed on their own under "Not counted".
+  const [pickedView, setView] = useState<ListView>('counted');
   const listRef = useRef<HTMLDivElement>(null);
 
   const shown = useMemo(() => inPeriod(items, period, new Date(), custom), [items, period, custom]);
   const excludedShown = useMemo(() => inPeriod(leftOut, period, new Date(), custom), [leftOut, period, custom]);
+  // With nothing left out in this period, "Not counted" has nothing to show.
+  const view: ListView = pickedView === 'excluded' && !excludedShown.length ? 'counted' : pickedView;
   const rows = useMemo(() => {
-    const pool = showExcluded ? [...items, ...leftOut].sort(byDarazOrder) : items;
+    const pool = view === 'counted' ? items : leftOut;
     const filtered = applyFilter(pool, { period, custom, query });
     const cost = (x: Item) => (isCounted(x.status) ? x.paid : x.unitPrice * x.qty);
     return sort === 'high' ? filtered.slice().sort((a, b) => cost(b) - cost(a)) : filtered;
-  }, [items, leftOut, showExcluded, period, custom, query, sort]);
+  }, [items, leftOut, view, period, custom, query, sort]);
 
   if (loading) return <main className="panel" aria-busy="true" />;
 
@@ -45,7 +47,7 @@ export function App() {
   const guide = scanner.needOrdersPage && (
     <div className="guide">
       <span>
-        Go to <strong>My Orders</strong> on Daraz to {report ? 'update' : 'scan'}.
+        Go to <strong>My Orders</strong> on Daraz to {report ? 'check for new orders' : 'scan'}.
       </span>
     </div>
   );
@@ -84,7 +86,7 @@ export function App() {
 
   const filter = { period, custom, query, reportId: report.id };
   const showExcludedInList = () => {
-    setShowExcluded(true);
+    setView('excluded');
     listRef.current?.closest('.products')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -110,15 +112,6 @@ export function App() {
             )}
           </span>
         </div>
-        <Menu label="Export" title="Export" icon={<Icon name="download" size={20} />} disabled={!rows.length}>
-          {(pick) => (
-            <>
-              <MenuItem title="CSV" hint="Any spreadsheet app" onClick={pick(() => exportCsv(rows, filter))} />
-              <MenuItem title="Excel" hint=".xlsx with totals" onClick={pick(() => exportXlsx(rows, filter))} />
-              <MenuItem title="PDF" hint="Printable report" onClick={pick(() => exportPdf(filter))} />
-            </>
-          )}
-        </Menu>
         <Menu label="More" title="All my reports, delete" icon={<Icon name="more" size={20} />}>
           {(pick) => (
             <>
@@ -132,9 +125,9 @@ export function App() {
             className="btn btn-primary btn-sm"
             onClick={() => scanner.start(scanner.canUpdate ? 'update' : 'full')}
             disabled={!scanner.canScan}
-            title={!scanner.canScan ? 'Go to My Orders on Daraz to update' : scanner.canUpdate ? 'Reads only new orders and ones that could still change' : 'Scans this Daraz country into a new report'}
+            title={!scanner.canScan ? 'Go to My Orders on Daraz first' : scanner.canUpdate ? 'Reads only new orders and ones that could still change, like an order on the way' : 'Scans this Daraz country into a new report'}
           >
-            {scanner.running ? 'Scanning…' : scanner.canUpdate ? 'Update' : 'Scan'}
+            {scanner.running ? 'Checking…' : scanner.canUpdate ? 'Check new orders' : 'Scan'}
           </button>
         )}
       </header>
@@ -164,7 +157,18 @@ export function App() {
       {guide && <div className="guide-wrap">{guide}</div>}
 
       <PeriodPicker period={period} custom={custom} onPeriod={setPeriod} onCustom={setCustom} />
-      <Summary period={period} custom={custom} shown={shown} all={items} excludedCount={excludedShown.length} onShowExcluded={showExcludedInList} />
+      <Summary
+        period={period}
+        custom={custom}
+        shown={shown}
+        all={items}
+        excludedCount={excludedShown.length}
+        onShowExcluded={showExcludedInList}
+        onPickMonth={(m) => {
+          setPeriod('custom');
+          setCustom({ from: m.start, to: m.end });
+        }}
+      />
       <Products
         rows={rows}
         periodItems={shown}
@@ -172,9 +176,21 @@ export function App() {
         onSort={setSort}
         query={query}
         onQuery={setQuery}
+        countedCount={shown.length}
         excludedCount={excludedShown.length}
-        showExcluded={showExcluded}
-        onShowExcluded={setShowExcluded}
+        view={view}
+        onView={setView}
+        exportMenu={
+          <Menu label="Export" title="Export these products" icon={<Icon name="export" size={18} />} disabled={!rows.length} compact>
+            {(pick) => (
+              <>
+                <MenuItem title="CSV" hint="Any spreadsheet app" onClick={pick(() => exportCsv(rows, filter))} />
+                <MenuItem title="Excel" hint=".xlsx with totals" onClick={pick(() => exportXlsx(rows, filter))} />
+                <MenuItem title="PDF" hint="Printable report" onClick={pick(() => exportPdf(filter))} />
+              </>
+            )}
+          </Menu>
+        }
         listRef={listRef}
       />
       <Footer />

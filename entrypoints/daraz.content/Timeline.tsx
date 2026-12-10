@@ -39,16 +39,18 @@ export function Timeline({ ticks, index, prep }: { ticks: Tick[]; index: number;
 
   const maxPaid = Math.max(1, ...cols.map((c) => c.paid || 0));
   const n = Math.max(cols.length, 1);
-  const headAt = cols.findIndex((c) => c.current);
   const gap = n > 60 ? 1 : 3;
 
   return (
     <>
       <div className="ticks" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }} aria-hidden="true">
         {cols.map((c, i) => (
-          <div key={i} style={{ height: c.paid != null ? 14 + Math.round((c.paid / maxPaid) * 46) : 6, background: c.paid != null ? 'var(--orange)' : c.current ? 'var(--orange-soft)' : 'var(--bar-off)' }} />
+          <div
+            key={i}
+            className={c.paid == null && c.current && !prep ? 'now-bar' : undefined}
+            style={{ height: c.paid != null ? `${Math.round(22 + (c.paid / maxPaid) * 78)}%` : c.current ? '30%' : '10%', background: c.paid != null ? 'var(--brand)' : c.current ? 'var(--orange-soft)' : 'var(--bar-off)' }}
+          />
         ))}
-        {!prep && headAt >= 0 && <div className="head" style={{ left: `${((headAt + 0.5) / n) * 100}%` }} />}
       </div>
       <div className="tick-labels" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap }} aria-hidden="true">
         {cols.map((c, i) => <div key={i}>{c.label && <span>{c.label}</span>}</div>)}

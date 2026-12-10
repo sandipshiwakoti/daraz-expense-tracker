@@ -6,6 +6,7 @@ import { keptItems } from '@/lib/report';
 import { Done } from './Done';
 import { Needs } from './Needs';
 import { Reading } from './Reading';
+import { ReadOnlyNote } from './ReadOnlyNote';
 import { Receipt } from './Receipt';
 
 export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThrough: (on: boolean) => void }) {
@@ -108,7 +109,7 @@ export function ScanModal({ scanner, passThrough }: { scanner: Scanner; passThro
             <Reading v={v} />
           )}
         </div>
-        <Receipt v={v} />
+        <Receipt v={v} footer={<ReadOnlyNote />} />
       </div>
     </div>
   );

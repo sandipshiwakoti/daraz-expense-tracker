@@ -19,7 +19,7 @@ How much have you really spent on Daraz? Daraz Expense Tracker adds it up for yo
 1. Open My Orders on Daraz (Nepal, Pakistan, Bangladesh or Sri Lanka).
 2. Click the extension and press Scan.
 3. Watch it read your orders one by one, then open the full report.
-4. Come back any time and press Update: it reads only new orders and ones that could still change.
+4. Come back any time and press "Check new orders": it reads only new orders and ones that could still change.
 
 **What you get**
 • Your total spend, with item prices, delivery fees and vouchers broken out
@@ -63,7 +63,7 @@ All from the real extension pages, filled with made-up sample orders. Upload the
 | `screenshot-1-overview.png` | 1280×800 | Screenshot 1: what it is |
 | `screenshot-2-breakdown.png` | 1280×800 | Screenshot 2: items, delivery, vouchers |
 | `screenshot-3-honest.png` | 1280×800 | Screenshot 3: cancelled/refunded kept out, with reasons |
-| `screenshot-4-update.png` | 1280×800 | Screenshot 4: Update and past reports |
+| `screenshot-4-update.png` | 1280×800 | Screenshot 4: Check new orders and past reports |
 | `screenshot-5-private.png` | 1280×800 | Screenshot 5: privacy |
 | `promo-small-440x280.png` | 440×280 | Small promo tile (required) |
 | `marquee-1400x560.png` | 1400×560 | Marquee promo tile (optional; used if featured) |

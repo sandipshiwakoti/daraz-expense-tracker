@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import type { ScanView } from '@/lib/daraz/scanner';
 import { plural } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { keptItems, monthGroups, paidOf } from '@/lib/report';
 
-export function Receipt({ v }: { v: ScanView }) {
+/** The till receipt on the right; `footer` sits under it to balance the columns. */
+export function Receipt({ v, footer }: { v: ScanView; footer?: ReactNode }) {
   const done = v.phase === 'done';
   const all = done ? keptItems(v.report) : v.readItems;
   // Printed in Daraz's list order, newest-read at the bottom, like a till receipt.
@@ -55,6 +56,7 @@ export function Receipt({ v }: { v: ScanView }) {
         <div className="r-total"><span>{done ? 'Total paid' : 'Total so far'}</span><span className="num">{rs(paidOf(all))}</span></div>
       </div>
       <Icon name="receipt-edge" className="zigzag" />
+      {footer}
     </div>
   );
 }

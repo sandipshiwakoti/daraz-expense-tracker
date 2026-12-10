@@ -1,4 +1,6 @@
-import { isoDate, MONTHS, plural } from '@/lib/format';
+import { useMemo } from 'react';
+import { MonthBars, type Month } from '@/components/MonthBars';
+import { isoDate, plural } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { deliveryOf, last12Months, orderCount, paidOf, PERIODS, periodLabel, priceOf, voucherOf, type Period, type Range } from '@/lib/report';
 import type { Item } from '@/lib/types';
@@ -35,6 +37,9 @@ export function PeriodPicker({
             <span>To</span>
             <input type="date" value={custom.to} min={custom.from || undefined} max={today} onChange={(e) => onCustom({ ...custom, to: e.target.value })} />
           </label>
+          <button className="range-clear" onClick={() => onCustom({ from: '', to: '' })} disabled={!custom.from && !custom.to} aria-label="Clear both dates">
+            Clear
+          </button>
         </div>
       )}
     </>
@@ -48,7 +53,8 @@ export function Summary({
   shown,
   all,
   excludedCount,
-  onShowExcluded
+  onShowExcluded,
+  onPickMonth
 }: {
   period: Period;
   custom: Range;
@@ -58,45 +64,51 @@ export function Summary({
   all: Item[];
   excludedCount: number;
   onShowExcluded: () => void;
+  /** A bar was clicked: show just that month. */
+  onPickMonth: (m: Month) => void;
 }) {
-  const months = last12Months(all);
-  const max = Math.max(1, ...months.map((m) => m.total));
-  const shownMonths = new Set(shown.map((x) => x.placedAt.slice(0, 7)));
-
   return (
     <section className="summary" aria-label="Summary">
-      <div className="between">
-        <span className="muted small">{periodLabel(period, custom)}</span>
-        <span className="muted small">
-          {plural(shown.length, 'item')} in {plural(orderCount(shown), 'order')}
-        </span>
-      </div>
+      <div className="muted small">{periodLabel(period, custom)}</div>
       <div className="num big">{rs(paidOf(shown))}</div>
+      <div className="muted xs sum-count">
+        {plural(shown.length, 'item')} · {plural(orderCount(shown), 'order')}
+        {excludedCount > 0 && (
+          <>
+            {' · '}
+            <button className="text-link" onClick={onShowExcluded} title="Cancelled, refunded, unpaid or still on the way">
+              {excludedCount} not counted
+            </button>
+          </>
+        )}
+      </div>
       <div className="split">
         <Figure label="At checkout" value={rs(priceOf(shown))} />
         <Figure label="Delivery" value={`+ ${rs(deliveryOf(shown))}`} />
         <Figure label="Vouchers" value={`− ${rs(voucherOf(shown))}`} tone="green" />
       </div>
-      <p className="total-note">
-        Only completed purchases count.
-        {excludedCount > 0 && (
-          <>
-            {' '}
-            <button className="text-link" onClick={onShowExcluded}>
-              {plural(excludedCount, 'item')} not in this total
-            </button>
-          </>
-        )}
-      </p>
-      <div className="month-bars" role="img" aria-label={'Last 12 months: ' + months.map((m) => `${m.name} ${rs(m.total)}`).join(', ')}>
-        {months.map((m) => (
-          <div key={m.start} title={`${MONTHS[m.m]} ${m.y}: ${rs(m.total)}`}>
-            <div className={shownMonths.has(m.start.slice(0, 7)) ? 'bar lit' : 'bar'} style={{ height: Math.max(3, Math.round((m.total / max) * 50)) }} />
-            <span>{m.name[0]}</span>
-          </div>
-        ))}
-      </div>
+      <MonthChart all={all} shown={shown} period={period} custom={custom} onPick={onPickMonth} />
     </section>
+  );
+}
+
+/** The last 12 months as bars; click one to see just that month. */
+function MonthChart({ all, shown, period, custom, onPick }: { all: Item[]; shown: Item[]; period: Period; custom: Range; onPick: (m: Month) => void }) {
+  const months = useMemo(() => last12Months(all), [all]);
+  const shownMonths = new Set(shown.map((x) => x.placedAt.slice(0, 7)));
+  return (
+    <div className="chart">
+      <div className="chart-head">
+        <span className="muted xs">Last 12 months</span>
+        <span className="muted xs">Click a bar to see that month</span>
+      </div>
+      <MonthBars
+        months={months}
+        tone={(m) => (shownMonths.has(m.start.slice(0, 7)) ? 'lit' : '')}
+        picked={(m) => period === 'custom' && custom.from === m.start && custom.to === m.end}
+        onPick={onPick}
+      />
+    </div>
   );
 }
 

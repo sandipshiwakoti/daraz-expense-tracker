@@ -9,9 +9,9 @@ export interface Insight {
 /** Average time one order takes (page load + the polite pause), before we've measured any. */
 export const EST_MS_PER_ORDER = 3800;
 
-/** "about 6 min", "under a minute" */
+/** "about 6 min", "less than a minute" */
 export function durationText(ms: number): string {
-  if (ms < 60_000) return 'under a minute';
+  if (ms < 60_000) return 'less than a minute';
   const min = Math.round(ms / 60_000);
   if (min < 60) return `about ${min} min`;
   const h = Math.floor(min / 60);

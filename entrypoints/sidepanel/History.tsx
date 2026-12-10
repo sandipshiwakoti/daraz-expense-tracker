@@ -7,7 +7,7 @@ import { DEFAULT_REGION, regionById } from '@/lib/regions';
 import type { Report } from '@/lib/types';
 
 /**
- * Every report, newest first. The latest is what Update refreshes; older ones
+ * Every report, newest first. The latest is what "Check new orders" refreshes; older ones
  * are earlier full scans, kept until deleted.
  */
 export function History({
@@ -35,8 +35,21 @@ export function History({
           ← Back
         </button>
         <h1 className="grow">All my reports</h1>
+        <button className="link-btn danger" onClick={() => setConfirm('all')} aria-expanded={confirm === 'all'}>
+          Delete all
+        </button>
       </header>
-      <p className="muted small history-note">Update keeps your latest report current. A full rescan starts a new report, and the one before it is kept here.</p>
+      {confirm === 'all' && (
+        <ConfirmBox
+          className="top-confirm"
+          message={`Delete all ${plural(reports.length, 'report')} from this browser? Daraz isn't affected.`}
+          confirmLabel="Delete all"
+          busyLabel="Deleting…"
+          onConfirm={deleteAllReports}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      <p className="muted small history-note">"Check new orders" keeps your latest report current. A full rescan starts a new report, and the one before it is kept here.</p>
 
       <ul className="history-list">
         {reports.map((r, i) => (
@@ -69,19 +82,6 @@ export function History({
           Start a full rescan
         </button>
         <p className="muted xs">Reads every order again into a new report. Use it if something looks off.</p>
-        {confirm === 'all' ? (
-          <ConfirmBox
-            message={`Delete all ${plural(reports.length, 'report')} from this browser? Daraz isn't affected.`}
-            confirmLabel="Delete all"
-            busyLabel="Deleting…"
-            onConfirm={deleteAllReports}
-            onCancel={() => setConfirm(null)}
-          />
-        ) : (
-          <button className="link-btn danger" onClick={() => setConfirm('all')}>
-            Delete all reports
-          </button>
-        )}
       </section>
     </main>
   );

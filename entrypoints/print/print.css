@@ -1,8 +1,8 @@
 html, body { background: var(--white); }
 .sheet { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.title { margin: 28px 0 4px; font-family: var(--font-num); font-weight: 700; font-size: 22px; }
-.totals { margin: 20px 0 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; border-radius: 12px; background: var(--paper); }
+.title { margin: 28px 0 4px; font-family: var(--font-num); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.totals { margin: 20px 0 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; border-radius: 10px; background: var(--paper); border: 1px solid var(--border); }
 .totals div { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .totals strong { font-size: 16px; color: var(--ink); }
 .totals .green strong, .totals .green span { color: var(--green); }

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Brand, Flag, Icon } from '@/components/Icon';
+import { MonthBars } from '@/components/MonthBars';
 import { openPrivacy, useReport, useScanActions } from '@/components/useReport';
 import { capitalize, whenText } from '@/lib/format';
 import { rs } from '@/lib/money';
@@ -94,7 +95,6 @@ export function App() {
   }
 
   const months = last12Months(items);
-  const max = Math.max(1, ...months.map((m) => m.total));
 
   return (
     <main className="popup">
@@ -106,10 +106,8 @@ export function App() {
         </div>
         <div className="num total">{rs(paidOf(items))}</div>
         <div className="muted small">{countText(items)}</div>
-        <div className="bars" role="img" aria-label={'Last 12 months: ' + months.map((m) => `${m.name} ${rs(m.total)}`).join(', ')}>
-          {months.map((m) => (
-            <div key={m.start} title={`${m.name}: ${rs(m.total)}`} className={m.current ? 'bar now' : 'bar'} style={{ height: Math.max(2, Math.round((m.total / max) * 44)) }} />
-          ))}
+        <div className="bars">
+          <MonthBars months={months} tone={(m) => (m.current ? 'lit' : 'soft')} />
         </div>
       </section>
       <div className="row divided">
@@ -120,7 +118,7 @@ export function App() {
         <span>Last scan</span>
         <span className="text-2">{lastScanAt ? capitalize(whenText(lastScanAt)) : '–'}</span>
       </div>
-      {actions(scanner.canUpdate ? 'Update report' : 'Scan my orders', scanner.canUpdate ? 'update' : 'full')}
+      {actions(scanner.canUpdate ? 'Check new orders' : 'Scan my orders', scanner.canUpdate ? 'update' : 'full')}
       {scanner.canUpdate && scanner.canScan && !note
         ? hint(
             <>

@@ -1,17 +1,19 @@
-import { useState, type Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { plural, shortDate } from '@/lib/format';
 import { rs } from '@/lib/money';
 import { isCounted, leftOutReason, leftOutWhy } from '@/lib/spend';
 import type { Item } from '@/lib/types';
 
 export type Sort = 'new' | 'high';
+/** Which products the list shows: those in the total, or those left out of it. */
+export type ListView = 'counted' | 'excluded';
 
 const SORTS: [Sort, string][] = [
   ['new', 'Newest'],
   ['high', 'Highest']
 ];
 
-/** The products card: sort, search, "Excluded" switch, and the list. */
+/** The products card: count and export, search, what to show and sort, then the list. */
 export function Products({
   rows,
   periodItems,
@@ -19,9 +21,11 @@ export function Products({
   onSort,
   query,
   onQuery,
+  countedCount,
   excludedCount,
-  showExcluded,
-  onShowExcluded,
+  view,
+  onView,
+  exportMenu,
   listRef
 }: {
   rows: Item[];
@@ -31,44 +35,55 @@ export function Products({
   onSort: (s: Sort) => void;
   query: string;
   onQuery: (q: string) => void;
+  countedCount: number;
   excludedCount: number;
-  showExcluded: boolean;
-  onShowExcluded: (on: boolean) => void;
+  view: ListView;
+  onView: (v: ListView) => void;
+  /** The Export menu, shown in the card's header. */
+  exportMenu: ReactNode;
   listRef: Ref<HTMLDivElement>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (id: string) => setOpen(open === id ? null : id);
+  const views: [ListView, string, number][] = [
+    ['counted', 'Counted', countedCount],
+    ['excluded', 'Not counted', excludedCount]
+  ];
 
   return (
     <section className="products" aria-label="Products">
       <div className="list-head">
-        <h2>Products</h2>
-        <div role="group" aria-label="Sort products" className="seg">
-          {SORTS.map(([id, label]) => (
-            <button key={id} aria-pressed={sort === id} className={sort === id ? 'on' : ''} onClick={() => onSort(id)}>
-              {label}
-            </button>
-          ))}
+        <h2>
+          Products <span className="count">{rows.length}</span>
+        </h2>
+        <div className="head-tools">
+          <label className="sort">
+            <span className="visually-hidden">Sort by</span>
+            <select value={sort} onChange={(e) => onSort(e.target.value as Sort)}>
+              {SORTS.map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </label>
+          {exportMenu}
         </div>
       </div>
 
-      <div className="search-row">
-        <label className="search">
-          <span className="visually-hidden">Search products</span>
-          <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search products" />
-        </label>
-        {excludedCount > 0 && (
-          <label className="excl-switch" title="Cancelled, refunded, unpaid or still on the way: in the report, not in the total">
-            <span>
-              Excluded <span className="muted">({excludedCount})</span>
-            </span>
-            <input type="checkbox" role="switch" aria-label={`Show ${excludedCount} excluded items`} checked={showExcluded} onChange={(e) => onShowExcluded(e.target.checked)} />
-            <span className="track" aria-hidden="true">
-              <span className="knob" />
-            </span>
-          </label>
-        )}
-      </div>
+      <label className="search">
+        <span className="visually-hidden">Search products</span>
+        <svg className="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" /><path d="M13.2 13.2L17 17" /></svg>
+        <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search products" />
+      </label>
+
+      {excludedCount > 0 && (
+        <div role="group" aria-label="Show" className="chips">
+          {views.map(([id, label, n]) => (
+            <button key={id} data-view={id} aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => onView(id)}>
+              {label} <span className="chip-n">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="list" tabIndex={0} aria-label="Product list" ref={listRef}>
         {rows.map((x) =>
@@ -78,7 +93,7 @@ export function Products({
             <ExcludedRow key={x.id} item={x} open={open === x.id} onToggle={() => toggle(x.id)} />
           )
         )}
-        {!rows.length && <p className="none">No products match. Try another name or period.</p>}
+        {!rows.length && <p className="none">{query ? 'No products match. Try another name or period.' : 'Nothing here for this period.'}</p>}
       </div>
     </section>
   );

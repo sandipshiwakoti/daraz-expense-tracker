@@ -3,21 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <style>
-  @font-face { font-family: 'U'; src: url('/fonts/Unbounded.woff2') format('woff2'); font-weight: 200 900; }
-  @font-face { font-family: 'B'; src: url('/fonts/Bricolage-Grotesque.woff2') format('woff2'); font-weight: 200 800; }
   @font-face { font-family: 'F'; src: url('/fonts/Figtree.woff2') format('woff2'); font-weight: 300 900; }
-  body { margin: 0; width: 440px; height: 280px; background: #F7F7F4; display: flex; flex-direction: column; justify-content: center; padding: 0 32px; box-sizing: border-box; color: #16171C; overflow: hidden; }
-  .row { display: flex; align-items: center; gap: 12px; }
-  .tile { width: 52px; height: 52px; border-radius: 14px; background: #fff; border: 1px solid #C9CBC2; display: flex; align-items: center; justify-content: center; }
-  .name { font-family: 'B', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
-  h1 { font-family: 'U', sans-serif; font-weight: 700; font-size: 25px; line-height: 1.2; margin: 22px 0 8px; }
-  p { font-family: 'F', sans-serif; font-size: 15px; color: #45484F; margin: 0; }
-  .bar { position: absolute; right: 0; top: 0; bottom: 0; width: 10px; background: #FF5B14; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 440px; height: 280px; overflow: hidden; position: relative; padding: 0 30px; display: flex; flex-direction: column; justify-content: center; font-family: 'F', sans-serif; color: #fff;
+         background: radial-gradient(circle at 1.5px 1.5px, rgba(255,255,255,.2) 1.5px, transparent 0) 0 0 / 18px 18px, linear-gradient(135deg, #FF7A2F 0%, #F85606 50%, #D94A05 100%); }
+  body::after { content: ''; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.12); }
+  .row { position: relative; display: flex; align-items: center; gap: 12px; }
+  .tile { width: 50px; height: 50px; border-radius: 13px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(80,25,0,.3); }
+  .name { font-weight: 700; font-size: 21px; letter-spacing: -0.015em; }
+  h1 { position: relative; font-weight: 800; font-size: 27px; line-height: 1.1; letter-spacing: -0.035em; margin: 20px 0 10px; }
+  p { position: relative; margin: 0; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.88); }
 </style>
 </head>
 <body>
-  <div class="bar"></div>
-  <div class="row"><div class="tile"><img src="/icons/mark.svg" width="34" height="34" alt="" /></div><span class="name">Daraz Expense Tracker</span></div>
+  <div class="row"><div class="tile"><img src="/icons/mark.svg" width="33" height="33" alt="" /></div><span class="name">Daraz Expense Tracker</span></div>
   <h1>What you really spent on Daraz</h1>
   <p>Delivery and vouchers included. Private by design.</p>
 </body>

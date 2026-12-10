@@ -1,59 +1,70 @@
 /*
  * Design tokens: the only place colours, fonts and shadows are defined.
  * Shared by the extension pages (:root) and the scan modal on Daraz's page
- * (:host of its shadow root). Values come from the design canvas.
+ * (:host of its shadow root).
+ *
+ * Palette: Daraz's orange (#F85606) on neutral greys like Daraz's own pages
+ * (#F5F5F5 ground, #212121 text), with no blue tint. White text never sits on the bright orange (too little
+ * contrast): buttons use --brand-strong instead.
  */
 :root,
 :host {
   /* Surfaces */
-  --ground: #E9EAE4;
-  --paper: #F7F7F4;
-  --paper-2: #F1F2EC;
+  --ground: #F5F5F5;
+  --paper: #F5F5F5;
+  --paper-2: #FAFAFA;
   --white: #FFFFFF;
-  --chip: #E4E5DE;
-  --stack: #EEEFEA;
+  --chip: #EEEEEE;
+  --stack: #F2F2F2;
 
   /* Text */
-  --ink: #16171C;
-  --text-2: #45484F;
-  --muted: #5A5D68;
+  --ink: #212121;
+  --text-2: #4A4A4A;
+  --muted: #6B6B6B;
 
   /* Lines */
-  --border: #D9DBD3;
-  --line: #E2E3DC;
-  --tile-border: #C9CBC2;
-  --control-border: #8C8F97;
-  --dots: #CFD1C8;
+  --border: #E6E6E6;
+  --line: #EDEDED;
+  --tile-border: #D4D4D4;
+  --control-border: #8C8C8C;
+  --dots: #D4D4D4;
 
   /* Brand and states */
-  --orange: #FF5B14;
-  --orange-soft: #FFB48F;
-  --orange-text: #B23A0C;
-  --green: #1C7A4F;
-  --focus: #2E62D9;
-  --bar-off: #D9DBD3;
+  --brand: #F85606;
+  --brand-strong: #CF4905;
+  --brand-hover: #B54004;
+  --brand-tint: #FFF1EA;
+  --brand-line: #FDCDB4;
+  --orange: var(--brand);
+  --orange-soft: var(--brand-line);
+  --orange-text: var(--brand-hover);
+  --bar-soft: #FBB591;
+  --switch-off: #A6A6A6;
+  --green: #067647;
+  --focus: #212121;
+  --bar-off: #E8E8E8;
   --danger: #B42318;
-  --danger-bg: #FDECEA;
-  --danger-text: #A3261B;
-  --danger-strong: #7A1D14;
-  --success-bg: #E7F4EC;
-  --success-text: #14653F;
-  --notice-bg: #FFF4E5;
-  --notice-border: #F5D6A8;
+  --danger-bg: #FEF3F2;
+  --danger-text: #B42318;
+  --danger-strong: #7A271A;
+  --success-bg: #ECFDF3;
+  --success-text: #067647;
+  --notice-bg: #FFFAEB;
+  --notice-border: #FEDF89;
 
   /* Shadows and overlays */
-  --overlay: rgba(10, 11, 15, 0.45);
-  --shadow-sm: 0 1px 3px rgba(22, 23, 28, 0.12);
-  --shadow-md: 0 12px 32px rgba(22, 23, 28, 0.16);
-  --shadow-lg: 0 18px 44px rgba(22, 23, 28, 0.16);
-  --shadow-toast: 0 18px 44px rgba(22, 23, 28, 0.25);
-  --shadow-dialog: 0 40px 100px rgba(0, 0, 0, 0.35);
-  --glow-beam: 0 0 22px 8px rgba(255, 91, 20, 0.35);
-  --glow-head: 0 0 14px 3px rgba(255, 91, 20, 0.55);
+  --overlay: rgba(0, 0, 0, 0.5);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 12px 16px -4px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 20px 24px -4px rgba(0, 0, 0, 0.08), 0 8px 8px -4px rgba(0, 0, 0, 0.03);
+  --shadow-toast: 0 20px 24px -4px rgba(0, 0, 0, 0.14), 0 8px 8px -4px rgba(0, 0, 0, 0.06);
+  --shadow-dialog: 0 24px 48px -12px rgba(0, 0, 0, 0.25);
+  --glow-beam: 0 0 10px 2px rgba(248, 86, 6, 0.25);
 
-  /* Type */
-  --font-text: 'DET Figtree', system-ui, sans-serif;
-  --font-num: 'DET Unbounded', system-ui, sans-serif;
-  --font-logo: 'DET Bricolage', system-ui, sans-serif;
+  /* Type: one family throughout; numbers get tabular figures and tight tracking. */
+  --font-text: 'DET Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: var(--font-text);
+  --font-logo: var(--font-text);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }

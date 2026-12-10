@@ -1,12 +1,12 @@
 html, body { background: var(--paper); }
 .doc { max-width: 720px; margin: 0 auto; padding: 40px 20px 64px; line-height: 1.6; }
-.doc h1 { margin: 28px 0 8px; font-family: var(--font-num); font-weight: 700; font-size: 28px; line-height: 1.25; }
+.doc h1 { margin: 28px 0 8px; font-family: var(--font-num); font-weight: 700; font-size: 28px; line-height: 1.25; letter-spacing: -0.02em; }
 .doc .lead { font-size: 17px; color: var(--text-2); }
-.doc section { margin-top: 20px; background: var(--white); border-radius: 16px; padding: 18px 22px; }
+.doc section { margin-top: 16px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; box-shadow: var(--shadow-xs); }
 .doc h2 { margin: 0 0 8px; font-size: 18px; }
 .doc p { margin: 8px 0; }
 .doc ul { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-.doc code { font-family: var(--font-mono); font-size: 13px; background: var(--paper); padding: 1px 5px; border-radius: 4px; }
+.doc code { font-family: var(--font-mono); font-size: 13px; background: var(--paper-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; }
 .doc dl { margin: 8px 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
 .doc dt { font-weight: 600; }
 .doc dd { margin: 0; color: var(--text-2); }

@@ -87,7 +87,8 @@ export function last12Months(xs: Item[], now = new Date()) {
       const d = ym(x.placedAt);
       return d.y === y && d.m === m;
     });
-    return { y, m, name: MONTHS[m], total: paidOf(mine), current: i === 11, start: isoDate(dt) };
+    const end = isoDate(new Date(y, m + 1, 0));
+    return { y, m, name: MONTHS[m], total: paidOf(mine), items: mine.length, orders: orderCount(mine), current: i === 11, start: isoDate(dt), end };
   });
 }
 

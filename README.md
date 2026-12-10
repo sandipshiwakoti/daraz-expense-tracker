@@ -54,7 +54,7 @@ _Coming soon._ Once it's published, open the store page, click **Add to Chrome**
 
 ### Keeping it up to date
 
-Come back any time, open **My Orders**, and click **Update report**. It only reads new orders and ones that could still change (like an order on the way), so it's quick.
+Come back any time, open **My Orders**, and click **Check new orders**. It only reads new orders and ones that could still change (like an order on the way), so it's quick.
 
 Want to start completely fresh? Use **Full rescan** instead. Your previous report is kept in **All my reports**.
 

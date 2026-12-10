@@ -73,7 +73,7 @@ try {
   await tab.close();
 
   tab = await open('sidepanel.html', 400, 1000, '.summary');
-  await tab.click('.excl-switch');
+  await tab.click('.chips button[data-view="excluded"]');
   await new Promise((r) => setTimeout(r, 300));
   // Crop at the end of a whole row, so no product is cut in half.
   const clip = await tab.evaluate(() => {

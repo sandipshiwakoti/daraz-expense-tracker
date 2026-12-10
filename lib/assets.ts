@@ -10,7 +10,7 @@ export type StateKind = 'empty' | 'captcha' | 'login' | 'network' | 'blocked';
 export type IconName =
   | 'mark'
   | 'mark-hero'
-  | 'download'
+  | 'export'
   | 'more'
   | 'list'
   | 'receipt'
@@ -23,9 +23,7 @@ export const flagUrl = (region: RegionId) => chrome.runtime.getURL(`/flags/${reg
 
 /** The bundled fonts (public/fonts), as named in assets/tokens.css. */
 export const FONTS = [
-  { family: 'DET Figtree', file: 'Figtree.woff2', weight: '300 900' },
-  { family: 'DET Unbounded', file: 'Unbounded.woff2', weight: '200 900' },
-  { family: 'DET Bricolage', file: 'Bricolage-Grotesque.woff2', weight: '200 800' }
+  { family: 'DET Figtree', file: 'Figtree.woff2', weight: '300 900' }
 ] as const;
 
 /** @font-face rules for the bundled fonts, with their extension addresses. */

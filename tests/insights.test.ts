@@ -28,7 +28,7 @@ describe('tips while you wait', () => {
   });
 
   it('writes durations people can read', () => {
-    expect(durationText(30_000)).toBe('under a minute');
+    expect(durationText(30_000)).toBe('less than a minute');
     expect(durationText(95 * 3800)).toBe('about 6 min');
     expect(durationText(1200 * 3800)).toBe('about 1 h 16 min');
   });

@@ -12,7 +12,8 @@ export const PARSER_VERSION = 5;
  * set a small number while testing (tests/release.test.ts fails until it's
  * Infinity again, so a test value can't ship).
  */
-export const MAX_LIST_PAGES = Infinity;
+// export const MAX_LIST_PAGES = Infinity;
+export const MAX_LIST_PAGES = 2;
 
 /** Pause between detail pages, in ms (plan: 2–3 seconds apart). */
 export const READ_GAP = { min: 2000, max: 3000 };

@@ -23,12 +23,15 @@ export function Menu({
   title,
   icon,
   disabled = false,
+  compact = false,
   children
 }: {
   label: string;
   title: string;
   icon: ReactNode;
   disabled?: boolean;
+  /** A smaller button that shows the label beside the icon, for card headers. */
+  compact?: boolean;
   /** Menu items; wrap each action in `pick` so the menu closes after it. */
   children: (pick: (fn: () => void) => () => void) => ReactNode;
 }) {
@@ -46,8 +49,17 @@ export function Menu({
 
   return (
     <div className="menu-wrap" ref={ref}>
-      <button className="icon-btn" aria-label={label} title={title} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
+      <button
+        className={compact ? 'icon-btn labeled' : 'icon-btn'}
+        aria-label={compact ? undefined : label}
+        title={title}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
         {icon}
+        {compact && <span>{label}</span>}
       </button>
       {open && (
         <div className="menu" role="menu" aria-label={label}>
